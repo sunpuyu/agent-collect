@@ -19,7 +19,7 @@
     "args": ["${repo}/vendor/mcp/xing-video-mcp/dist/index.mjs"],
     "env": { "XING_VIDEO_API_KEY": "${env:XING_VIDEO_API_KEY}" }
   },
-  "apps": ["claude", "codex", "opencode", "hermes", "pi", "dsh"],
+  "apps": ["claude", "codex"],
   "managed_by": "cc-switch",
   "install": {
     "cc_switch": { "resource": "mcp" },

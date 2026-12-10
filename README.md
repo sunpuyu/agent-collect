@@ -13,7 +13,7 @@
 
 | 工具 | 类型 | 适用智能体 | 安装方式 | 来源 | 功能 |
 | --- | --- | --- | --- | --- | --- |
-| [Xing Video MCP](catalog/xing-video-mcp.json) | MCP | Claude Code / Codex / OpenCode / Hermes / Pi / DSH | cc-switch 深链 | 自研 | 星火视频模型的通用 MCP 服务，任意支持 MCP 的客户端都能调文生视频。 |
+| [Xing Video MCP](catalog/xing-video-mcp.json) | MCP | Claude Code / Codex | cc-switch 深链 | 自研 | 星火视频模型的通用 MCP 服务，任意支持 MCP 的客户端都能调文生视频。 |
 | [DSH Context](catalog/dsh-context.json) | 插件 · DSH | DSH | ac 直装 | [bowenliang123/dsh-context](https://github.com/bowenliang123/dsh-context) | 透视 DSH 的上下文组成与演进，看清 token 花在哪、窗口是怎么被撑满的。 |
 | [Xing 视频工坊](catalog/dsh-xing-video.json) | 插件 · DSH | DSH | ac 直装 | 自研 | 在 DSH 里直接生成视频：聊天里的 5 个工具 + 独立 Web 面板 + 配套 skill。 |
 | [Understand Anything](catalog/understand-anything.json) | 插件 · Claude Code | Claude Code | 手动命令 | [Egonex-AI/Understand-Anything](https://github.com/Egonex-AI/Understand-Anything) | 多智能体扫一遍代码库，生成可交互的知识图谱，用来快速读懂陌生项目。 |
@@ -68,7 +68,7 @@ node tools/ac/ac.mjs export --all               # 只生成导入文件，不改
 
 | id | 工具 | 安装方式 | 装到 |
 | --- | --- | --- | --- |
-| `xing-video-mcp` | Xing Video MCP | cc-switch 深链 | Claude Code / Codex / OpenCode / Hermes / Pi / DSH |
+| `xing-video-mcp` | Xing Video MCP | cc-switch 深链 | Claude Code / Codex |
 | `dsh-context` | DSH Context | ac 直装 | DSH |
 | `dsh-xing-video` | Xing 视频工坊 | ac 直装 | DSH |
 | `understand-anything` | Understand Anything | 手动命令 | Claude Code |
