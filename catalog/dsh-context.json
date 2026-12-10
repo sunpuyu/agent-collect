@@ -1,0 +1,35 @@
+{
+  "$schema": "./_schema.json",
+  "id": "dsh-context",
+  "kind": "plugin",
+  "host": "dsh",
+  "name": "DSH Context",
+  "summary": "透视 DSH 的上下文组成与演进，看清 token 花在哪、窗口是怎么被撑满的。",
+  "features": [
+    "上下文看板：按系统提示词、工具定义、消息、技能注入等拆分 token 占用",
+    "时间线回放每个请求的增长与压缩，标出压缩、剪枝、技能注入等事件",
+    "Fleet 页实时查看父子 Agent 的上下文大小与协作消息",
+    "内置 /context 命令，聊天里随时查看当前组成"
+  ],
+  "upstream": {
+    "repo": "bowenliang123/dsh-context",
+    "url": "https://github.com/bowenliang123/dsh-context",
+    "ref": "main",
+    "path": "",
+    "license": "Apache-2.0",
+    "checked_at": "2026-12-10"
+  },
+  "managed_by": "agent-collect",
+  "install": {
+    "dsh": {
+      "package": "dsh-context",
+      "spec": "^0.92.0",
+      "bundles": true
+    }
+  },
+  "requires": {
+    "bins": ["node"]
+  },
+  "tags": ["context", "observability"],
+  "notes": "从 npm 安装（带 SLSA provenance），无需构建。要求 DSH ≥ 0.2.2-rc.1、Node ≥ 22.19；装完重启 DSH 生效。仓库本体约 137MB，不要整仓 clone 进本仓库。"
+}

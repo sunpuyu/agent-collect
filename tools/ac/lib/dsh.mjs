@@ -33,24 +33,41 @@ export function dshPlugins(profileDir = dshProfileDir()) {
   }
 }
 
-/** 计算需要改什么，不落盘。 */
+/** 计算需要改什么，不落盘。支持两种来源：本地 link（自研）、npm 包（开源）。 */
 export function planPluginInstall(entry, profileDir = dshProfileDir()) {
   const { file, pkg } = readProfile(profileDir);
   const conf = entry.install?.dsh;
   if (!conf?.package) throw new Error(`${entry.id}: install.dsh.package 缺失`);
-  if (!entry.local?.path) throw new Error(`${entry.id}: agent-collect 托管的插件必须有 local.path`);
 
-  const sourceAbs = path.resolve(repoRoot, entry.local.path);
-  if (!fs.existsSync(sourceAbs)) throw new Error(`${entry.id}: 源码目录不存在 ${sourceAbs}`);
+  const sourceAbs = entry.local?.path ? path.resolve(repoRoot, entry.local.path) : null;
+  if (!conf.link && !sourceAbs) {
+    if (!entry.upstream) {
+      throw new Error(`${entry.id}: 既不是 link 也没有 upstream，不知道怎么装`);
+    }
+  }
+  if (conf.link) {
+    if (!sourceAbs) throw new Error(`${entry.id}: link 模式必须有 local.path`);
+    if (!fs.existsSync(sourceAbs)) throw new Error(`${entry.id}: 源码目录不存在 ${sourceAbs}`);
+  }
 
-  const spec = `link:${sourceAbs.replace(/\\/g, '/')}`;
+  // link 用本地路径；否则用 npm 版本范围（默认 latest）
+  const spec = conf.link ? `link:${sourceAbs.replace(/\\/g, '/')}` : conf.spec || 'latest';
   const deps = pkg.dependencies || {};
   const bundles = pkg?.dsh?.profile?.bundles || [];
   const changes = [];
   if (deps[conf.package] !== spec) changes.push(`dependencies["${conf.package}"] = ${spec}`);
   if (!bundles.includes(conf.package)) changes.push(`bundles += ${conf.package}`);
 
-  return { file, pkg, profileDir, packageName: conf.package, spec, sourceAbs, changes };
+  return {
+    file,
+    pkg,
+    profileDir,
+    packageName: conf.package,
+    spec,
+    sourceAbs,
+    isLink: Boolean(conf.link),
+    changes,
+  };
 }
 
 function runPnpm(profileDir, runDeps) {
@@ -90,10 +107,18 @@ function linkInSync(profileDir, packageName, sourceAbs) {
   }
 }
 
+/** npm 包是否已经装进 profile（只看有没有，不校验版本；版本变化会体现为 dependencies 改动）。 */
+function registryInstalled(profileDir, packageName) {
+  const dir = path.join(profileDir, 'node_modules', ...packageName.split('/'));
+  return fs.existsSync(path.join(dir, 'package.json'));
+}
+
 /** 落盘 + 可选跑 pnpm install。幂等：package.json 与 node_modules 都是目标状态就什么都不做。 */
 export function applyPluginInstall(entry, { profileDir = dshProfileDir(), runDeps = true } = {}) {
   const plan = planPluginInstall(entry, profileDir);
-  const needsSync = !linkInSync(profileDir, plan.packageName, plan.sourceAbs);
+  const needsSync = plan.isLink
+    ? !linkInSync(profileDir, plan.packageName, plan.sourceAbs)
+    : !registryInstalled(profileDir, plan.packageName);
   if (!plan.changes.length && !needsSync) {
     return { ...plan, status: 'already', pnpm: null };
   }
