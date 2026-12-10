@@ -12,6 +12,7 @@
 5. 密钥只写 `${env:NAME}`，值放 `~/.agent-collect/.env`，任何 key 不进仓库。
 6. 改完必须 `node tools/ac/ac.mjs verify` 通过（0 problems）。
 7. **渠道优先级：能用 cc-switch 管的，一律用 cc-switch。** MCP / Skill / Prompt 写 `managed_by: "cc-switch"`；只有 cc-switch 明确看不见的（DSH 插件这类 Cordis bundle）才落到 `agent-collect`，需要官方 CLI 交互的落 `manual`——这两种都要在 `notes` 里写清「cc-switch 为什么不行」。`verify` 会查。
+8. **密钥值由人填，agent 尽量不碰 key。** 需要填 key 的地方，把「填哪个变量、填到哪个文件」告诉人，由人自己填。只有在风险可控且拿到明确授权时，agent 才可以搬运已有的 key（比如换机迁移、从旧配置恢复），并且必须做到：**不读值、不打印、不进命令参数**——值从文件或数据库里程序化读出后直接写目标文件，回复里只说「已配置」。任何情况下都不许凭印象编一个 key。
 
 ## 完成定义（DoD）
 

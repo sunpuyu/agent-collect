@@ -71,4 +71,6 @@ node tools/ac/ac.mjs hooks install
 - `upstream.checked_at` 必填：填你**核对过**仓库和子目录有效的那天（`verify` 会查格式）。
 - 拿不准的（仓库地址、包名、装到哪个宿主、功能怎么描述）先问，不要编；宁可留 TODO 让 `verify` 拦住。
 - 任何 key / token / 本机绝对路径都不入库；路径用 `${repo}`，密钥用 `${env:NAME}`。
+- **密钥值由人填**：agent 只告诉你填哪个变量、填哪个文件；它只在明确授权下搬运已有 key，且不读值、不打印、不进命令参数。
+- `ac verify` 会扫明文密钥：仓库里没被 `.gitignore` 忽略的直接判失败，已忽略的（如本机 `.env`）只提醒；`~/.agent-collect/out` 里的同样只提醒，`ac install` 唤起成功后会自动删掉 `deeplinks.*`。
 - 单个条目入库体积 > 200KB 一律拒绝（`ac doctor` 会拦）。

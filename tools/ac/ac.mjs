@@ -36,7 +36,8 @@ import { runVerify } from './lib/verify.mjs';
 import { writeReadme } from './lib/readme.mjs';
 import { addEntry } from './lib/add.mjs';
 import { recordInstall, readState } from './lib/state.mjs';
-import { repoRoot, dshProfileDir, dshHome, envPath } from './lib/paths.mjs';
+import { repoRoot, dshProfileDir, dshHome, envPath, outDir } from './lib/paths.mjs';
+import { scanOut } from './lib/secrets.mjs';
 import { table, ok, warn, bad, info } from './lib/ui.mjs';
 
 const ALIAS = 'node tools/ac/ac.mjs';
@@ -243,6 +244,28 @@ function printPlan(plan) {
   for (const l of lines) console.log('  ' + l);
 }
 
+/** 深链文件里是 base64 的完整 server 配置（含密钥），唤起成功就没必要留着。 */
+function cleanupDeepLinks() {
+  let removed = 0;
+  for (const name of ['deeplinks.txt', 'deeplinks.html']) {
+    try {
+      fs.unlinkSync(path.join(outDir, name));
+      removed++;
+    } catch {
+      /* 本来就没有 */
+    }
+  }
+  return removed;
+}
+
+/** out/ 里的副本是安装产物，提醒但不阻断。 */
+function warnOutSecrets() {
+  const hits = scanOut();
+  if (!hits.length) return;
+  const files = [...new Set(hits.map((h) => path.basename(h.file)))].join('、');
+  console.log(warn(`~/.agent-collect/out 里有 ${hits.length} 处明文密钥（${files}），粘贴/用完就删`));
+}
+
 function cmdPlan(args) {
   const { entries, problems } = loadOrFail();
   if (problems.length) {
@@ -349,11 +372,15 @@ function cmdInstall(args) {
     const shouldOpen = cs.installed && !flag(args, 'no-open');
     if (!cs.installed) {
       console.log(warn('没找到 cc-switch：请手动把 ~/.agent-collect/out/mcp-servers.json 粘进任意客户端'));
+      console.log(warn('这两个文件里有明文密钥（mcp-servers.json / deeplinks.*），用完记得删'));
     } else if (!shouldOpen) {
       console.log(info('已跳过唤起（--no-open）。打开 ~/.agent-collect/out/deeplinks.html 可手动点。'));
+      console.log(warn('深链文件里是明文密钥的 base64，点完就删掉'));
     } else {
       for (const link of links) openLink(link);
       console.log(ok(`已唤起 cc-switch ${links.length} 次，请逐个确认导入`));
+      const removed = cleanupDeepLinks();
+      if (removed) console.log(info(`已删除 ${removed} 个含密钥的深链文件（out/deeplinks.txt / .html）`));
       if (plan.mcp.length) {
         console.log(info('MCP 导入后检查 DSH 列是否已打开（apps 里带 dsh 时会自动开）'));
       }
@@ -412,6 +439,7 @@ function cmdExport(args) {
     links,
   });
   for (const f of written) console.log(ok(f));
+  warnOutSecrets();
   if (plan.missingEnv.length) {
     console.log(warn(`缺少环境变量：${plan.missingEnv.join('、')}（生成的 MCP 配置里对应值为空）`));
     process.exitCode = 1;
@@ -542,9 +570,11 @@ function cmdEnv(args) {
 // ---------------------------------------------------------------- verify / hooks
 
 function cmdVerify(args) {
-  const problems = runVerify();
+  const { problems, warnings } = runVerify();
+  for (const w of warnings) console.log(warn(w));
   if (!problems.length) {
     console.log(ok('校验通过：catalog、README、vendor 三者一致'));
+    warnOutSecrets();
     return;
   }
   console.error(bad(`发现 ${problems.length} 个问题：`));

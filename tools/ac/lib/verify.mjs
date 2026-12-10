@@ -13,6 +13,7 @@ import path from 'node:path';
 import { repoRoot, vendorDir, rel } from './paths.mjs';
 import { loadCatalog, validateCatalog } from './catalog.mjs';
 import { renderReadme } from './readme.mjs';
+import { scanRepo, partitionIgnored } from './secrets.mjs';
 
 const TOOL_MARKERS = ['package.json', 'SKILL.md'];
 const SKIP_DIRS = new Set([
@@ -61,6 +62,7 @@ const normalize = (text) =>
 
 export function runVerify() {
   const problems = [];
+  const warnings = [];
   const add = (message, fix) => problems.push({ message, fix });
 
   const entries = loadCatalog();
@@ -144,5 +146,25 @@ export function runVerify() {
     if (!fs.existsSync(path.join(repoRoot, doc))) add(`缺少 ${doc}`, '恢复该文件');
   }
 
-  return problems;
+  // 8) 仓库里不许有明文密钥（只报位置和长度，不回显）
+  const repoHits = scanRepo();
+  if (repoHits.length) {
+    const { ignored } = partitionIgnored(repoHits.map((h) => rel(h.file)));
+    for (const hit of repoHits) {
+      const where = rel(hit.file);
+      const what = `${where}:${hit.line} 疑似明文密钥（${hit.masked}）`;
+      if (ignored.has(where)) {
+        warnings.push(
+          `${what} —— 已在 .gitignore 里，进不了提交；但请确认是否需要保留，别把整个目录打包分享`,
+        );
+      } else {
+        add(
+          what,
+          '不要入库：catalog 里写 ${env:NAME}，值放 ~/.agent-collect/.env；历史提交里出现过就要轮换',
+        );
+      }
+    }
+  }
+
+  return { problems, warnings };
 }

@@ -191,10 +191,13 @@ DSH 插件的安装原理：改 `~/.dsh/profiles/<profile>/package.json` 的 `li
 ## 密钥
 
 - 清单里只有 `${env:NAME}`；真实值放 `~/.agent-collect/.env`（推荐，git 管不到）或系统环境变量。
+- **密钥值由人填**：需要填 key 时，agent 只告诉你「填哪个变量、填哪个文件」，由你自己粘；agent 只在明确授权下搬运已有 key，且不读值、不打印、不进命令参数。
 - 读取顺序：**系统环境变量 → `~/.agent-collect/.env` → 本机已有客户端配置**（最后一档是为了迁移时不用手抄）。
 - 初始化：`ac env --init` 生成模板，再填值；`ac env` 可以随时看哪个变量还没配。
-- `~/.agent-collect/out/` 里的深链和 `mcp-servers.json` **含真实密钥**，不要分享、不要提交。
+- `~/.agent-collect/out/` 里的深链和 `mcp-servers.json` **含真实密钥**，不要分享、不要提交；唤起 cc-switch 成功后 `ac` 会自动删掉 `deeplinks.*`，`mcp-servers.json` 留着手动粘贴用，用完自己删。
+- `ac verify` 会扫描仓库和 `out/`：仓库里没被忽略的明文 key 直接判失败，已忽略的和 `out/` 里的只提醒。
 - cc-switch 会把 MCP 的 env 明文存进它自己的数据库和各客户端配置，这是它的既有行为；仓库这边只能保证不落盘。
+- cc-switch 的 `~/.cc-switch/backups/` 每次启动都会存一份含明文 key 的快照，而且不会自己清理：`node tools/ac/scripts/scrub-cc-switch-backups.mjs` 体检，`--apply` 就地清洗（值换成 REDACTED 并 VACUUM）。
 
 ## 目录
 
