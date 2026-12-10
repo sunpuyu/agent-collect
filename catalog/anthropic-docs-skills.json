@@ -1,0 +1,35 @@
+{
+  "$schema": "./_schema.json",
+  "id": "anthropic-docs-skills",
+  "kind": "skill",
+  "host": "any",
+  "name": "Anthropic 官方文档技能包",
+  "summary": "Word / PDF / PPT / Excel 四类文档的读取、生成与校验，Anthropic 官方维护。",
+  "features": [
+    "docx、pdf、pptx、xlsx 四个独立技能，可只装需要的",
+    "内置 OOXML schema 校验与页面渲染脚本，产物可直接交付",
+    "表格公式重算、PPT 排版检查都有现成脚本"
+  ],
+  "upstream": {
+    "repo": "anthropics/skills",
+    "url": "https://github.com/anthropics/skills",
+    "ref": "main",
+    "path": "skills",
+    "license": "见上游 LICENSE（README 标明多数为 Apache-2.0）",
+    "checked_at": "2026-12-10"
+  },
+  "managed_by": "cc-switch",
+  "install": {
+    "cc_switch": {
+      "resource": "skill",
+      "repo": "anthropics/skills",
+      "branch": "main",
+      "preset": true
+    },
+    "direct": { "type": "git-skill", "targets": ["dsh", "claude", "codex"] }
+  },
+  "skills": ["docx", "pdf", "pptx", "xlsx"],
+  "requires": { "bins": ["python"] },
+  "tags": ["office", "document"],
+  "notes": "cc-switch 已把 anthropics/skills 作为预置仓库，无需「添加仓库」，直接在 Skills → 发现 里装。上游整仓约 12MB，本仓库不再保存副本。"
+}

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Xing video studio",
+    "description": "Generate videos with Xing-Video2.0, follow async tasks, preview and save the MP4 files.",
+    "detail": "docs/DETAIL.md"
+  }
+}

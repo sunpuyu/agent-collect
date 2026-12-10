@@ -1,0 +1,24 @@
+# 依赖与构建产物
+node_modules/
+*.log
+*.tgz
+
+# 安装器产出的导入文件（深链/JSON 里含真实密钥，正常写在 ~/.agent-collect/out，这里双保险）
+.agent-collect/
+
+# 系统/编辑器杂项
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+
+# 本机凭据（绝对不要入库）
+*.key
+key.txt
+.env
+.env.*
+!/.env.example
+
+# 智能体临时目录
+.codefree/

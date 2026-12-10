@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xing-video 插件是怎么工作的</title>
+<style>
+  :root{
+    --ink:#1b2733; --muted:#60708a; --line:#dbe3ec; --bg:#f5f7fa; --card:#ffffff;
+    --accent:#2f6fb0; --accent-soft:#eaf2fb; --accent-line:#8fb6dd;
+    --green:#2f7d5a; --green-soft:#e8f5ee; --warn:#a8611a; --warn-soft:#fdf4e6;
+    --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font:16px/1.78 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  main{max-width:900px; margin:0 auto; padding:56px 24px 96px}
+  h1{font-size:30px; line-height:1.35; margin:0 0 12px; letter-spacing:.2px}
+  h2{font-size:20px; margin:46px 0 10px; padding-top:22px; border-top:1px solid var(--line)}
+  h2 .n{color:var(--accent); font-weight:600; margin-right:8px; font-variant-numeric:tabular-nums}
+  p{margin:10px 0}
+  .lead{font-size:17.5px; color:#3c4d61; margin:0 0 16px}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin:16px 0 0}
+  .chip{font-size:12.5px; color:var(--muted); background:var(--card); border:1px solid var(--line);
+    border-radius:999px; padding:3px 11px}
+  figure.diagram{margin:20px 0; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 18px 12px}
+  figure.diagram svg{display:block; width:100%; height:auto}
+  figcaption{font-size:12.5px; color:var(--muted); text-align:center; margin-top:8px; line-height:1.6}
+  figcaption b{color:#3c4d61; font-weight:600}
+  table{width:100%; border-collapse:collapse; font-size:14.5px; margin:16px 0; background:var(--card);
+    border:1px solid var(--line); border-radius:12px; overflow:hidden}
+  th,td{text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  th{font-size:12.5px; color:var(--muted); font-weight:600; background:#fafcfe}
+  td code{white-space:nowrap}
+  code{font-family:var(--mono); font-size:.9em; background:#eef2f7; padding:1px 6px; border-radius:5px}
+  pre{background:#121a24; color:#dbe6f2; padding:16px 18px; border-radius:12px; overflow:auto;
+    font-family:var(--mono); font-size:13px; line-height:1.65; margin:16px 0}
+  pre .c{color:#7f97b0}
+  .cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:12px; margin:16px 0}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px}
+  .card b{display:block; font-size:14.5px; margin-bottom:2px}
+  .card span{font-size:13.5px; color:var(--muted); line-height:1.65}
+  .note, .warn{border-radius:0 10px 10px 0; padding:12px 16px; margin:16px 0; font-size:14.5px}
+  .note{border-left:3px solid var(--accent); background:var(--accent-soft)}
+  .warn{border-left:3px solid var(--warn); background:var(--warn-soft)}
+  .warn ul, .note ul{margin:6px 0 0; padding-left:20px}
+  li{margin:4px 0}
+  svg text{font-family:inherit}
+  .t1{font-size:14px; font-weight:600; fill:var(--ink)}
+  .t2{font-size:12px; fill:var(--muted)}
+  .lbl{font-size:11.5px; fill:var(--muted)}
+  .hint{font-size:11px; fill:#8a9bb0}
+  .warn-t{font-size:11px; fill:var(--warn)}
+  .ok-t{font-size:11px; fill:var(--green)}
+  .box{fill:#fff; stroke:var(--line); stroke-width:1.4}
+  .box.hero{fill:var(--accent-soft); stroke:var(--accent-line)}
+  .box.soft{fill:#fafbfc}
+  .box.good{fill:var(--green-soft); stroke:#9fcdb4}
+  .flow{stroke:var(--accent-line); stroke-width:1.7; fill:none}
+  .flow.reverse{stroke:#a9b9cb}
+  .flow.dash{stroke:#c3cedb; stroke-dasharray:5 4}
+  @media (max-width:640px){
+    main{padding:36px 16px 64px}
+    h1{font-size:24px}
+    pre{font-size:12px}
+    table{font-size:13.5px}
+  }
+</style>
+</head>
+<body>
+<main>
+
+  <h1>xing-video 插件是怎么工作的</h1>
+  <p class="lead">一个 DSH 插件由两半组成：<strong>Host 半</strong>跑在 Node 里，提供工具和接口；
+    <strong>Web 半</strong>跑在前端，提供侧栏按钮和面板。两半共用同一份任务记录。</p>
+  <div class="chips">
+    <span class="chip">5 个 Host 工具</span>
+    <span class="chip">7 条 HTTP 路由</span>
+    <span class="chip">3 页面板</span>
+    <span class="chip">无第三方依赖 · 无构建步骤</span>
+  </div>
+
+  <h2><span class="n">1</span>它到底是什么</h2>
+  <p>视频生成有两类使用者：<strong>agent</strong> 要调工具，<strong>人</strong>要点界面。这个插件把两件事都做了，
+    而且它们看到的是同一批任务——agent 建的视频会出现在面板里，面板建的也查得到。</p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 880 300" role="img" aria-label="插件两半结构：Host 半跑在 Node 提供工具与路由，Web 半跑在前端提供按钮与面板，两半通过同源 HTTP 通信">
+      <defs>
+        <marker id="p1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 Z" fill="#8fb6dd"/>
+        </marker>
+      </defs>
+
+      <rect class="box soft" x="20" y="40" width="160" height="80" rx="12"/>
+      <text class="t1" x="100" y="70" text-anchor="middle">Agent</text>
+      <text class="t2" x="100" y="92" text-anchor="middle">对话里调工具</text>
+
+      <rect class="box hero" x="300" y="40" width="240" height="80" rx="12"/>
+      <text class="t1" x="420" y="66" text-anchor="middle">Host · index.js</text>
+      <text class="t2" x="420" y="88" text-anchor="middle">5 个工具 + 7 条路由</text>
+      <text class="t2" x="420" y="108" text-anchor="middle">tools · webServer · credentials</text>
+
+      <rect class="box soft" x="660" y="40" width="200" height="80" rx="12"/>
+      <text class="t1" x="760" y="70" text-anchor="middle">天翼网关</text>
+      <text class="t2" x="760" y="92" text-anchor="middle">视频模型</text>
+
+      <rect class="box soft" x="20" y="190" width="160" height="80" rx="12"/>
+      <text class="t1" x="100" y="220" text-anchor="middle">人 · 浏览器</text>
+      <text class="t2" x="100" y="242" text-anchor="middle">点侧栏按钮</text>
+
+      <rect class="box" x="300" y="190" width="240" height="80" rx="12"/>
+      <text class="t1" x="420" y="216" text-anchor="middle">Web · client.js</text>
+      <text class="t2" x="420" y="238" text-anchor="middle">侧栏按钮 + 面板</text>
+      <text class="t2" x="420" y="258" text-anchor="middle">React 由前端模块表提供</text>
+
+      <line class="flow" x1="182" y1="80" x2="298" y2="80" marker-end="url(#p1)"/>
+      <text class="lbl" x="240" y="68" text-anchor="middle">工具调用</text>
+
+      <line class="flow" x1="542" y1="80" x2="658" y2="80" marker-end="url(#p1)"/>
+      <text class="lbl" x="600" y="68" text-anchor="middle">HTTPS</text>
+
+      <line class="flow" x1="182" y1="230" x2="298" y2="230" marker-end="url(#p1)"/>
+      <text class="lbl" x="240" y="218" text-anchor="middle">点按钮</text>
+
+      <line class="flow" x1="420" y1="122" x2="420" y2="188" marker-start="url(#p1)" marker-end="url(#p1)"/>
+      <text class="lbl" x="432" y="158">同源 HTTP</text>
+    </svg>
+    <figcaption><b>图 1</b>　两半都在同一个插件目录里，但运行在不同的进程/环境：Host 在 Node，
+      Web 在浏览器前端。它们之间只靠 HTTP 说话。</figcaption>
+  </figure>
+
+  <h2><span class="n">2</span>一个目录 = 一个可分发包</h2>
+<pre>plugins/dsh/xing-video/
+├── package.json       <span class="c"># bundle 清单：dsh.bundle.patch + dsh.client</span>
+├── cordis.patch.yml   <span class="c"># 往应用里插一行：id: xing-video</span>
+├── index.js           <span class="c"># Host：工具、HTTP 路由、任务编排</span>
+├── client.js          <span class="c"># Web：侧栏按钮 + 面板（React，无 JSX）</span>
+├── src/
+│   ├── xing-api.js    <span class="c"># 调天翼接口：提交 / 查询 / 下载</span>
+│   └── task-store.js  <span class="c"># tasks.json 读写（原子写）</span>
+├── locale/{zh,en}.json<span class="c">  # 插件元数据：标题、详情页</span>
+├── docs/DETAIL.md     <span class="c"># 插件详情页</span>
+├── skill/SKILL.md     <span class="c"># 给 agent 的使用说明（可选安装）</span>
+└── icon.svg</pre>
+  <p>没有 <code>node_modules</code>，也没有构建产物——整个目录复制到另一台电脑就能装。</p>
+
+  <h2><span class="n">3</span>它是怎么被装进 DSH 的</h2>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 880 380" role="img" aria-label="加载链路：package.json 的 bundle 清单指向 cordis.patch.yml，插入插件行后调用 apply(ctx, config)，注册工具、路由、slot 与凭据">
+      <defs>
+        <marker id="p2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 Z" fill="#8fb6dd"/>
+        </marker>
+      </defs>
+
+      <rect class="box soft" x="30" y="30" width="300" height="74" rx="12"/>
+      <text class="t1" x="180" y="60" text-anchor="middle">package.json</text>
+      <text class="t2" x="180" y="82" text-anchor="middle">dsh.bundle.patch · dsh.client</text>
+
+      <rect class="box soft" x="30" y="140" width="300" height="74" rx="12"/>
+      <text class="t1" x="180" y="170" text-anchor="middle">cordis.patch.yml</text>
+      <text class="t2" x="180" y="192" text-anchor="middle">insert: id xing-video</text>
+
+      <rect class="box hero" x="30" y="250" width="300" height="74" rx="12"/>
+      <text class="t1" x="180" y="280" text-anchor="middle">apply(ctx, config)</text>
+      <text class="t2" x="180" y="302" text-anchor="middle">读配置 · 建 Studio · 注册</text>
+
+      <rect class="box" x="470" y="40" width="380" height="290" rx="12"/>
+      <text class="t1" x="660" y="74" text-anchor="middle">注册进 DSH</text>
+      <text class="t2" x="490" y="112">5 个工具 → ctx.tools</text>
+      <text class="t2" x="490" y="144">7 条路由 → ctx.webServer</text>
+      <text class="t2" x="490" y="176">侧栏按钮 → sidebar.footer.action</text>
+      <text class="t2" x="490" y="208">浮层面板 → shell.overlay</text>
+      <text class="t2" x="490" y="240">key 读写 → ctx.credentials</text>
+      <text class="t2" x="490" y="272">中英文案 → ctx.locale</text>
+      <text class="hint" x="490" y="308">全部包在 ctx.effect 里：插件卸载即自动注销</text>
+
+      <line class="flow" x1="180" y1="106" x2="180" y2="138" marker-end="url(#p2)"/>
+      <line class="flow" x1="180" y1="216" x2="180" y2="248" marker-end="url(#p2)"/>
+      <polyline class="flow" points="332,287 400,287 400,195 466,195" marker-end="url(#p2)"/>
+    </svg>
+    <figcaption><b>图 2</b>　清单告诉 DSH “怎么加载”，patch 负责“插在哪”，<code>apply</code> 里才是真正的注册动作。</figcaption>
+  </figure>
+
+  <p><code>index.js</code> 顶上那行 <code>inject = ['tools','credentials','webServer','connection']</code>
+    是在声明“我需要这些服务”，DSH 就绪后才会调用 <code>apply</code>。
+    前端那半由 <code>package.json</code> 的 <code>dsh.client</code> 声明：平台 web、立即加载、注入侧栏模块。</p>
+
+  <h2><span class="n">4</span>Host 半：5 个工具 + 7 条路由</h2>
+  <p><strong>工具</strong>给 agent 用，参数是普通 JSON Schema（由 <code>parameterSchema()</code> 从简表生成）：</p>
+  <table>
+    <thead><tr><th style="width:30%">工具</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td><code>xing_video_create</code></td><td>提交任务，返回 <code>taskId</code> 和状态</td></tr>
+      <tr><td><code>xing_video_status</code></td><td>查一次，不阻塞</td></tr>
+      <tr><td><code>xing_video_wait</code></td><td>轮询到终态，成功后自动下载</td></tr>
+      <tr><td><code>xing_video_download</code></td><td>重下已成功的任务，已有文件直接复用</td></tr>
+      <tr><td><code>xing_video_list</code></td><td>列本机记录的任务</td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>路由</strong>给面板用，全部挂在 <code>/xing-video</code> 下：</p>
+  <table>
+    <thead><tr><th style="width:38%">路由</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td><code>GET /api/state</code></td><td>面板首屏：是否已配置 key、任务列表</td></tr>
+      <tr><td><code>POST/DELETE /api/key</code></td><td>保存 / 清除 API Key</td></tr>
+      <tr><td><code>POST /api/create</code></td><td>提交任务</td></tr>
+      <tr><td><code>POST /api/refresh</code></td><td>刷新一个任务，或 <code>all</code> 刷新全部</td></tr>
+      <tr><td><code>POST /api/download</code></td><td>下载成品</td></tr>
+      <tr><td><code>POST /api/delete</code></td><td>删记录并删本地文件</td></tr>
+      <tr><td><code>GET /media/&lt;id&gt;.mp4</code></td><td>预览/下载成品，支持 Range 拖动进度</td></tr>
+    </tbody>
+  </table>
+
+  <p>两层背后是同一个 <code>Studio</code> 类：<code>create</code> 落库、<code>wait</code> 每 3 秒轮询、
+    <code>ensureDownload</code> 先看本地有没有现成文件。工具和面板只是两个入口，逻辑没有各写一遍。</p>
+
+  <h2><span class="n">5</span>Web 半：面板是怎么挂上去的</h2>
+<pre>window.__ModuleLoader__.load({
+  id: '@local/dsh-xing-video',
+  factory(require) {
+    const React = require('react');   <span class="c">// 不自己打包 React</span>
+    ...
+    apply(ctx) {
+      ctx.slots.inject('sidebar.footer.action', ...)  <span class="c">// 侧栏按钮</span>
+      ctx.slots.inject('shell.overlay', ...)          <span class="c">// 浮层面板</span>
+    }
+  }
+})</pre>
+  <ul>
+    <li><strong>不需要构建</strong>：用 <code>React.createElement</code> 而不是 JSX，React 从 DSH 前端模块表里 <code>require</code>。</li>
+    <li><strong>两个插槽</strong>：侧栏底部一个按钮，点开是覆盖全屏的浮层面板（Esc 关闭、点遮罩关闭）。</li>
+    <li><strong>三页</strong>：生成 / 任务 / 设置。第一次打开且没配 key 时，自动落在「设置」页。</li>
+    <li><strong>拿数据</strong>：全部是同源 <code>fetch('/xing-video/api/*')</code>；有未完成任务时每 4 秒轮询一次刷新。</li>
+  </ul>
+
+  <h2><span class="n">6</span>一次生成，数据怎么走</h2>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 880 400" role="img" aria-label="两条入口（agent 调工具、面板点按钮）汇到 Studio，Studio 调天翼接口并把任务写进本地磁盘">
+      <defs>
+        <marker id="p3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 Z" fill="#8fb6dd"/>
+        </marker>
+        <marker id="p3b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 Z" fill="#c3cedb"/>
+        </marker>
+      </defs>
+
+      <rect class="box soft" x="20" y="40" width="150" height="72" rx="12"/>
+      <text class="t1" x="95" y="68" text-anchor="middle">Agent</text>
+      <text class="t2" x="95" y="90" text-anchor="middle">对话里调工具</text>
+
+      <rect class="box soft" x="210" y="40" width="140" height="72" rx="12"/>
+      <text class="t1" x="280" y="68" text-anchor="middle">工具层</text>
+      <text class="t2" x="280" y="90" text-anchor="middle">ctx.tools</text>
+
+      <rect class="box soft" x="20" y="230" width="150" height="72" rx="12"/>
+      <text class="t1" x="95" y="258" text-anchor="middle">面板</text>
+      <text class="t2" x="95" y="280" text-anchor="middle">三页 UI</text>
+
+      <rect class="box soft" x="210" y="230" width="140" height="72" rx="12"/>
+      <text class="t1" x="280" y="258" text-anchor="middle">HTTP 路由</text>
+      <text class="t2" x="280" y="280" text-anchor="middle">/xing-video/api</text>
+
+      <rect class="box hero" x="430" y="120" width="180" height="90" rx="12"/>
+      <text class="t1" x="520" y="152" text-anchor="middle">Studio</text>
+      <text class="t2" x="520" y="174" text-anchor="middle">提交 / 轮询 / 下载</text>
+      <text class="t2" x="520" y="194" text-anchor="middle">同一套编排</text>
+
+      <rect class="box soft" x="690" y="120" width="170" height="90" rx="12"/>
+      <text class="t1" x="775" y="152" text-anchor="middle">天翼网关</text>
+      <text class="t2" x="775" y="174" text-anchor="middle">生成 · 查询</text>
+
+      <rect class="box" x="430" y="275" width="180" height="80" rx="12"/>
+      <text class="t1" x="520" y="305" text-anchor="middle">本地磁盘</text>
+      <text class="t2" x="520" y="327" text-anchor="middle">tasks.json + mp4</text>
+
+      <line class="flow" x1="172" y1="76" x2="208" y2="76" marker-end="url(#p3)"/>
+      <line class="flow" x1="352" y1="76" x2="428" y2="148" marker-end="url(#p3)"/>
+      <line class="flow" x1="172" y1="266" x2="208" y2="266" marker-end="url(#p3)"/>
+      <line class="flow" x1="352" y1="266" x2="428" y2="192" marker-end="url(#p3)"/>
+      <line class="flow" x1="612" y1="165" x2="688" y2="165" marker-end="url(#p3)"/>
+      <text class="lbl" x="650" y="152" text-anchor="middle">HTTPS</text>
+      <line class="flow" x1="520" y1="212" x2="520" y2="273" marker-end="url(#p3)"/>
+      <text class="lbl" x="532" y="245">落库</text>
+
+      <polyline class="flow dash" points="428,318 300,318 300,304" marker-end="url(#p3b)"/>
+      <text class="hint" x="360" y="338" text-anchor="middle">面板轮询</text>
+    </svg>
+    <figcaption><b>图 3</b>　两条入口都汇到 <code>Studio</code>，所以 agent 建的任务会出现在面板里；
+      面板每 4 秒拉一次状态，正在跑的任务不用手动刷新。</figcaption>
+  </figure>
+
+  <h2><span class="n">7</span>key 存在哪</h2>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 880 300" role="img" aria-label="API key 保存链路：面板提交到 Host 路由，写入 DSH 凭据存储；请求时读取并放进 Authorization 头">
+      <defs>
+        <marker id="p4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 Z" fill="#8fb6dd"/>
+        </marker>
+      </defs>
+
+      <rect class="box" x="20" y="40" width="180" height="76" rx="12"/>
+      <text class="t1" x="110" y="68" text-anchor="middle">面板 · 设置</text>
+      <text class="t2" x="110" y="90" text-anchor="middle">输入 API Key</text>
+
+      <rect class="box" x="260" y="40" width="190" height="76" rx="12"/>
+      <text class="t1" x="355" y="68" text-anchor="middle">POST /api/key</text>
+      <text class="t2" x="355" y="90" text-anchor="middle">Host 路由</text>
+
+      <rect class="box" x="500" y="40" width="170" height="76" rx="12"/>
+      <text class="t1" x="585" y="68" text-anchor="middle">ctx.credentials</text>
+      <text class="t2" x="585" y="90" text-anchor="middle">modifyRecord</text>
+
+      <rect class="box" x="720" y="40" width="140" height="76" rx="12"/>
+      <text class="t1" x="790" y="68" text-anchor="middle">DSH profile</text>
+      <text class="t2" x="790" y="90" text-anchor="middle">本机存储</text>
+
+      <rect class="box soft" x="20" y="190" width="240" height="64" rx="12"/>
+      <text class="t1" x="140" y="215" text-anchor="middle">每次请求</text>
+      <text class="t2" x="140" y="237" text-anchor="middle">readRecord()</text>
+
+      <rect class="box soft" x="320" y="190" width="250" height="64" rx="12"/>
+      <text class="t1" x="445" y="215" text-anchor="middle">Authorization: Bearer ***</text>
+      <text class="t2" x="445" y="237" text-anchor="middle">只出现在请求头</text>
+
+      <rect class="box soft" x="640" y="190" width="220" height="64" rx="12"/>
+      <text class="t1" x="750" y="215" text-anchor="middle">天翼网关</text>
+      <text class="t2" x="750" y="237" text-anchor="middle">校验 key</text>
+
+      <line class="flow" x1="202" y1="78" x2="256" y2="78" marker-end="url(#p4)"/>
+      <line class="flow" x1="452" y1="78" x2="496" y2="78" marker-end="url(#p4)"/>
+      <line class="flow" x1="672" y1="78" x2="716" y2="78" marker-end="url(#p4)"/>
+      <line class="flow" x1="262" y1="222" x2="316" y2="222" marker-end="url(#p4)"/>
+      <line class="flow" x1="572" y1="222" x2="636" y2="222" marker-end="url(#p4)"/>
+
+      <text class="hint" x="440" y="285" text-anchor="middle">配置文件里没有 key；面板只显示「已配置 / 未配置」</text>
+    </svg>
+    <figcaption><b>图 4</b>　key 存进 DSH 的凭据记录（<code>xing-video/api-key</code>），不进插件配置，
+      也不跟着插件目录复制；换台电脑要重新填一次。</figcaption>
+  </figure>
+
+  <h2><span class="n">8</span>几个不显眼但重要的设计</h2>
+  <div class="cards">
+    <div class="card"><b>同源校验</b><span>每个路由先查 <code>Origin</code> 是否等于 DSH 自己的地址，挡住别的网页偷偷调本机接口。</span></div>
+    <div class="card"><b>请求体限 1 MB</b><span>读 body 时计数，超限直接拒绝，避免一次大请求拖垮进程。</span></div>
+    <div class="card"><b>ctx.effect 包住注册</b><span>插件卸载或热重载时，工具、路由、slot 自动注销，不会残留两套。</span></div>
+    <div class="card"><b>Range 播放</b><span><code>/media</code> 支持 <code>bytes=</code> 分段，面板里拖动进度条不用等整段下载。</span></div>
+    <div class="card"><b>原子写</b><span><code>tasks.json</code> 先写 <code>.tmp</code> 再 rename；文件损坏时自动改名留档，不阻塞插件。</span></div>
+    <div class="card"><b>失败不吞结果</b><span>生成成功但下载失败时，仍返回成功状态 + <code>downloadError</code>，不把已有结果丢掉。</span></div>
+  </div>
+
+  <h2><span class="n">9</span>和 MCP 版的关系</h2>
+  <p>同一个能力在仓库里还有一个 MCP 版（<code>mcp/xing-video-mcp</code>）。区别在于：</p>
+  <table>
+    <thead><tr><th style="width:26%"></th><th>DSH 插件</th><th>MCP server</th></tr></thead>
+    <tbody>
+      <tr><td>界面</td><td>有侧栏按钮和三页面板</td><td>没有，纯工具</td></tr>
+      <tr><td>key</td><td>DSH 凭据记录，面板里填</td><td>客户端配置的 <code>env</code></td></tr>
+      <tr><td>适用</td><td>只用 DSH 时体验最好</td><td>任何支持 MCP 的客户端</td></tr>
+    </tbody>
+  </table>
+  <p>两者可以同时装，互不冲突，但任务记录是分开的两份。</p>
+
+  <h2><span class="n">10</span>想读代码，从这几个文件开始</h2>
+  <table>
+    <thead><tr><th style="width:34%">文件</th><th>职责</th></tr></thead>
+    <tbody>
+      <tr><td><code>index.js</code></td><td>Host 全部：配置、Studio、5 个工具、7 条路由</td></tr>
+      <tr><td><code>client.js</code></td><td>Web 全部：模块加载、字典、CSS、三个 Tab、两个 slot</td></tr>
+      <tr><td><code>src/xing-api.js</code></td><td>提交/查询/下载，含备用提交路由与 Bearer 头</td></tr>
+      <tr><td><code>src/task-store.js</code></td><td>任务表的加载、排序、原子落盘</td></tr>
+      <tr><td><code>cordis.patch.yml</code></td><td>插件插入点与默认配置</td></tr>
+    </tbody>
+  </table>
+
+</main>
+</body>
+</html>

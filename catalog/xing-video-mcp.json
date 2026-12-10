@@ -1,0 +1,31 @@
+{
+  "$schema": "./_schema.json",
+  "id": "xing-video-mcp",
+  "kind": "mcp",
+  "host": "any",
+  "name": "Xing Video MCP",
+  "summary": "星火视频模型的通用 MCP 服务，任意支持 MCP 的客户端都能调文生视频。",
+  "features": [
+    "6 个工具：提交任务、查询状态、阻塞等待、下载成片等",
+    "预打包单文件 dist/index.mjs，零运行依赖，Node ≥ 20.11 即可跑",
+    "成片自动下载到本机输出目录"
+  ],
+  "upstream": null,
+  "local": { "path": "vendor/mcp/xing-video-mcp" },
+  "server": {
+    "name": "xing-video",
+    "type": "stdio",
+    "command": "node",
+    "args": ["${repo}/vendor/mcp/xing-video-mcp/dist/index.mjs"],
+    "env": { "XING_VIDEO_API_KEY": "${env:XING_VIDEO_API_KEY}" }
+  },
+  "apps": ["claude", "codex", "opencode", "hermes", "pi", "dsh"],
+  "managed_by": "cc-switch",
+  "install": {
+    "cc_switch": { "resource": "mcp" },
+    "direct": { "type": "config-patch", "targets": ["claude", "codex", "dsh"] }
+  },
+  "requires": { "bins": ["node"], "env": ["XING_VIDEO_API_KEY"] },
+  "tags": ["video", "self-developed"],
+  "notes": "和 dsh-xing-video 功能重叠，二选一即可。密钥不入库：安装时从环境变量读取，写进 cc-switch 数据库和各客户端配置（本机明文，这是 cc-switch 的既有行为）。"
+}

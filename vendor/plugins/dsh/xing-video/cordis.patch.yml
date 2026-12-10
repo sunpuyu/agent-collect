@@ -1,0 +1,4 @@
+- insert:
+    - id: xing-video
+      name: '@local/dsh-xing-video'
+      config: {}

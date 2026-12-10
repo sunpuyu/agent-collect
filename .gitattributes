@@ -1,0 +1,12 @@
+# 统一换行，避免 Windows/Linux 来回 clone 时整文件 diff
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.wav binary
+*.ico binary
+*.woff binary
+*.woff2 binary

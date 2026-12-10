@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Xing 视频工坊",
+    "description": "用 Xing-Video2.0 生成视频，跟踪异步任务，预览并保存 MP4 文件。",
+    "detail": "docs/DETAIL.md"
+  }
+}

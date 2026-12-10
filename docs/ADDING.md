@@ -1,0 +1,46 @@
+# 新增一个条目（5 步）
+
+## 1. 生成骨架
+
+```powershell
+# 从本机已装的目录反收录（自研或已 clone 下来的开源项目）
+node tools/ac/ac.mjs add D:\path\to\tool --kind skill
+
+# 或直接给上游仓库（只记链接，不下载）
+node tools/ac/ac.mjs add owner/repo --kind mcp
+```
+
+## 2. 填中文描述（必填，不能留 TODO）
+
+- `summary`：一句话说**它替你做什么**，≤80 字。
+  ✅「把网页转成可编辑 PPT」 ❌「基于 Python 的 PPT 生成工具」
+- `features`：3~5 条，每条一个能力，动词开头。
+- `notes`：坑、依赖、是否需要 key、和哪个条目功能重叠。
+
+## 3. 选 `managed_by`
+
+| 取值 | 什么时候用 |
+| --- | --- |
+| `cc-switch` | MCP、Skill、Prompt —— cc-switch 面板里能看见的 |
+| `agent-collect` | DSH 插件（Cordis bundle）这类 cc-switch 管不了的 |
+| `manual` | 需要官方 CLI 交互确认的，如 Claude 插件 marketplace |
+
+## 4. 自检
+
+```powershell
+node tools/ac/ac.mjs list --json      # 能否解析、字段是否齐
+node tools/ac/ac.mjs plan <id>        # 干跑，看动作是否符合预期
+```
+
+## 5. 提交
+
+```powershell
+git add catalog/<id>.json
+git commit -m "catalog: 新增 <name>"
+```
+
+## 硬性规则
+
+- 开源项目**只写链接**（`upstream.repo` + `path` + `ref`），不复制内容进仓库。
+- 任何 key / token / 本机绝对路径都不入库；路径用 `${repo}`，密钥用 `${env:NAME}`。
+- 单个条目入库体积 > 200KB 一律拒绝（`ac doctor` 会拦）。

@@ -1,0 +1,31 @@
+{
+  "$schema": "./_schema.json",
+  "id": "understand-anything",
+  "kind": "plugin",
+  "host": "claude",
+  "name": "Understand Anything",
+  "summary": "多智能体扫一遍代码库，生成可交互的知识图谱，用来快速读懂陌生项目。",
+  "features": [
+    "扫描文件、函数、类与依赖，输出 knowledge-graph.json",
+    "生成可点击的架构图、业务流程和代码导览",
+    "同一份插件支持 Claude Code / Codex / Cursor / Copilot / Gemini CLI"
+  ],
+  "upstream": {
+    "repo": "Egonex-AI/Understand-Anything",
+    "url": "https://github.com/Egonex-AI/Understand-Anything",
+    "ref": "main",
+    "path": "",
+    "license": "见上游 LICENSE",
+    "checked_at": "2026-12-10"
+  },
+  "managed_by": "manual",
+  "install": {
+    "manual": [
+      "claude plugin marketplace add Egonex-AI/Understand-Anything",
+      "claude plugin install understand-anything"
+    ]
+  },
+  "requires": { "bins": ["git", "node"] },
+  "tags": ["code-understanding", "graph"],
+  "notes": "非 Claude 宿主用上游 install.ps1 / install.sh 安装（支持 codex、gemini、opencode、cursor 等）。cc-switch 设置里虽有 enableClaudePluginIntegration 开关，但本机未开启，暂按手动处理。"
+}

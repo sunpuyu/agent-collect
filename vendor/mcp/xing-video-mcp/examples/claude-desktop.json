@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "xing-video": {
+      "command": "node",
+      "args": ["C:/path/to/xing-video-mcp/dist/index.mjs"],
+      "env": {
+        "XING_VIDEO_API_KEY": "sk-替换为你的key"
+      }
+    }
+  }
+}

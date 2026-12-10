@@ -1,0 +1,38 @@
+{
+  "$schema": "./_schema.json",
+  "id": "ppt-master",
+  "kind": "skill",
+  "host": "any",
+  "name": "PPT Master",
+  "summary": "把文档、网页、PDF 转成能在 PowerPoint 里继续编辑的原生 PPTX。",
+  "features": [
+    "输入可以是 DOCX / PDF / 网页 / Markdown，自动提炼成演示结构",
+    "产出原生可编辑 PPTX（形状与文本框，不是整页图片）",
+    "自带模板库、品牌素材和 SVG 转 PPT 图形的脚本"
+  ],
+  "upstream": {
+    "repo": "hugohe3/ppt-master",
+    "url": "https://github.com/hugohe3/ppt-master",
+    "ref": "main",
+    "path": "skills/ppt-master",
+    "license": "MIT",
+    "checked_at": "2026-12-10"
+  },
+  "managed_by": "cc-switch",
+  "install": {
+    "cc_switch": {
+      "resource": "skill",
+      "repo": "hugohe3/ppt-master",
+      "directory": "skills/ppt-master",
+      "branch": "main"
+    },
+    "direct": { "type": "git-skill", "targets": ["dsh", "claude", "codex"] }
+  },
+  "requires": {
+    "bins": ["python"],
+    "python": ["-r requirements.txt"],
+    "post_install": ["pip install -r requirements.txt"]
+  },
+  "tags": ["office", "ppt"],
+  "notes": "上游整仓约 40MB（含模板、品牌图和转场音效），本仓库不再收录副本。装到本机后这些素材仍在 skill 目录内，注意不要再提交回本仓库。python 依赖建议装进专用 venv。"
+}

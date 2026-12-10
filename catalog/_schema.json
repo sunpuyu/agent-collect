@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/sunpuyu/agent-collect/catalog/_schema.json",
+  "title": "agent-collect 清单条目",
+  "description": "catalog/ 下一个 .json 文件 = 一个可独立安装/卸载的工具。以下划线开头的文件会被 ac 忽略。",
+  "type": "object",
+  "required": ["id", "kind", "name", "summary", "managed_by", "install"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "全局唯一，小写连字符；跨宿主时带宿主前缀，如 dsh-xing-video"
+    },
+    "kind": {
+      "enum": ["skill", "mcp", "plugin", "prompt"],
+      "description": "skill=SKILL.md 目录；mcp=MCP server；plugin=宿主插件（DSH bundle / Claude 插件）；prompt=提示词预设"
+    },
+    "host": {
+      "enum": ["any", "dsh", "claude", "codex", "cursor", "opencode", "hermes", "pi"],
+      "default": "any",
+      "description": "插件必填；skill/mcp 一般 any"
+    },
+    "name": { "type": "string", "description": "展示名" },
+    "summary": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "一句话中文功能说明，写进 README 表格"
+    },
+    "features": {
+      "type": "array",
+      "maxItems": 5,
+      "items": { "type": "string" },
+      "description": "3~5 条中文功能点，动词开头"
+    },
+    "upstream": {
+      "description": "开源来源。自研条目写 null",
+      "type": ["object", "null"],
+      "required": ["repo"],
+      "properties": {
+        "repo": { "type": "string", "pattern": "^[^/]+/[^/]+$", "description": "owner/name" },
+        "url": { "type": "string" },
+        "ref": { "type": "string", "description": "tag / commit / branch，默认 main" },
+        "path": { "type": "string", "description": "仓库内子目录；空 = 仓库根" },
+        "license": { "type": "string" },
+        "checked_at": { "type": "string", "description": "最近一次人工核对链接有效的日期 YYYY-MM-DD" }
+      },
+      "additionalProperties": false
+    },
+    "local": {
+      "description": "自研条目的代码位置，相对本仓库根",
+      "type": "object",
+      "required": ["path"],
+      "properties": { "path": { "type": "string" } },
+      "additionalProperties": false
+    },
+    "managed_by": {
+      "enum": ["cc-switch", "agent-collect", "manual"],
+      "description": "谁来执行安装与日常开关：cc-switch 能管 / 只能由 ac 管 / 只能手动"
+    },
+    "install": {
+      "type": "object",
+      "description": "按 managed_by 选用的安装通道；各通道字段见 docs/DESIGN.md §8",
+      "properties": {
+        "cc_switch": {
+          "type": "object",
+          "properties": {
+            "resource": { "enum": ["mcp", "skill", "prompt", "provider"] },
+            "repo": { "type": "string" },
+            "directory": { "type": "string" },
+            "branch": { "type": "string" },
+            "preset": { "type": "boolean", "description": "true = cc-switch 已预置该仓库，只需安装无需添加" }
+          },
+          "additionalProperties": true
+        },
+        "dsh": {
+          "type": "object",
+          "description": "DSH 插件安装：link + bundles + pnpm install",
+          "properties": {
+            "package": { "type": "string" },
+            "link": { "type": "boolean" },
+            "bundles": { "type": "boolean" },
+            "profile": { "type": "string" }
+          },
+          "additionalProperties": true
+        },
+        "direct": { "type": "object", "description": "ac 直接写配置的兜底通道" },
+        "manual": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "需要人工执行的命令，按顺序"
+        }
+      },
+      "additionalProperties": false
+    },
+    "server": {
+      "description": "kind=mcp 时的服务器定义，${repo} = 本仓库根，${env:NAME} = 安装时从环境注入",
+      "type": "object",
+      "required": ["name", "type"],
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "enum": ["stdio", "http", "sse"] },
+        "command": { "type": "string" },
+        "args": { "type": "array", "items": { "type": "string" } },
+        "url": { "type": "string" },
+        "env": { "type": "object", "additionalProperties": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "apps": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "希望启用的客户端；ac 只对已安装的客户端生效"
+    },
+    "skills": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "kind=skill 且一个上游含多个 skill 时，列出要装的那几个"
+    },
+    "requires": {
+      "type": "object",
+      "properties": {
+        "bins": { "type": "array", "items": { "type": "string" } },
+        "env": { "type": "array", "items": { "type": "string" } },
+        "python": { "type": "array", "items": { "type": "string" } },
+        "post_install": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "仅 --direct 模式执行；cc-switch 模式下只打印提醒"
+        }
+      },
+      "additionalProperties": false
+    },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "notes": { "type": "string", "description": "坑、前置条件、体积提醒" },
+    "deprecated": { "type": "boolean" }
+  }
+}
