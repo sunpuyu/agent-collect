@@ -223,6 +223,8 @@ agent-collect/
 - `agent-collect`：cc-switch 完全看不见，只有 `ac` 能装/卸；
 - `manual`：需要人工命令（如 Claude 插件 marketplace），`ac` 只打印并复制命令。
 
+**优先级**：能进 cc-switch 的一律先给 cc-switch（MCP / Skill / Prompt / 宿主本体），`agent-collect` 只是补位，只接 cc-switch 看不见的 DSH 插件那类。理由很实际——cc-switch 管的东西能在面板里开关、更新、跨客户端共用；`ac` 直装的东西只能靠本仓库，换台没装 ac 的机器就断了。所以走 `agent-collect` / `manual` 的条目，`notes` 里必须写清「cc-switch 为什么不行」，`verify` 会查。
+
 ### 6.3 中文描述的写法约定
 
 用户要求「开源的项目要用中文简单描述一下插件的功能」，所以 `summary` / `features` 是**必填项**，`ac` 在 `add` 新条目时会强制留 TODO 并拒绝提交空描述。约定：

@@ -29,13 +29,18 @@ node tools/ac/ac.mjs add owner/repo --kind mcp
 - `features`：3~5 条，每条一个能力，动词开头。
 - `notes`：坑、依赖、是否需要 key、和哪个条目功能重叠。
 
-## 3. 选 `managed_by`
+## 3. 选 `managed_by`（按优先级）
 
-| 取值 | 什么时候用 |
-| --- | --- |
-| `cc-switch` | MCP、Skill、Prompt —— cc-switch 面板里能看见的 |
-| `agent-collect` | DSH 插件（Cordis bundle）这类 cc-switch 管不了的 |
-| `manual` | 需要官方 CLI 交互确认的，如 Claude 插件 marketplace |
+先问一句：**cc-switch 管得了吗？管得了就必须用它**，它是第一选择，不是备选。
+
+| 优先级 | 取值 | 什么时候用 |
+| --- | --- | --- |
+| 1 | `cc-switch` | MCP、Skill、Prompt —— cc-switch 面板里能看见、能开关的，一律走这里 |
+| 2 | `agent-collect` | cc-switch 完全看不见的：DSH 插件（Cordis bundle）、registry 分发的 bundle |
+| 3 | `manual` | 需要官方 CLI 交互确认的（Claude 插件 marketplace）、非 Git 的安装包 |
+
+走 2 / 3 必须在 `notes` 里写清「cc-switch 为什么不行」，`ac verify` 会拦住没写原因的条目。
+判断不了 cc-switch 行不行，就按 `docs/DESIGN.md` §7 的能力矩阵查，别猜。
 
 ## 4. 自检并同步 README
 
@@ -45,7 +50,7 @@ node tools/ac/ac.mjs readme           # 从 catalog 重新生成 README（不要
 node tools/ac/ac.mjs verify           # 必须 0 problems
 ```
 
-`verify` 会检查：字段是否齐、中文描述有没有留 TODO、`vendor/` 里有没有没登记的孤儿工具、README 是否和 catalog 一致、`local.path` 是否存在。有问题它会直接告诉你该跑哪条命令。
+`verify` 会检查：字段是否齐、中文描述有没有留 TODO、`vendor/` 里有没有没登记的孤儿工具、README 是否和 catalog 一致、`local.path` 是否存在、绕过 cc-switch 的条目有没有写明原因。有问题它会直接告诉你该跑哪条命令。
 
 ## 5. 提交
 

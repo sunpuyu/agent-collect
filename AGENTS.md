@@ -11,6 +11,7 @@
 4. 开源内容不入库：只记 `owner/repo` + 子目录 + ref；放 `vendor/` 的仅限自研。
 5. 密钥只写 `${env:NAME}`，值放 `~/.agent-collect/.env`，任何 key 不进仓库。
 6. 改完必须 `node tools/ac/ac.mjs verify` 通过（0 problems）。
+7. **渠道优先级：能用 cc-switch 管的，一律用 cc-switch。** MCP / Skill / Prompt 写 `managed_by: "cc-switch"`；只有 cc-switch 明确看不见的（DSH 插件这类 Cordis bundle）才落到 `agent-collect`，需要官方 CLI 交互的落 `manual`——这两种都要在 `notes` 里写清「cc-switch 为什么不行」。`verify` 会查。
 
 ## 完成定义（DoD）
 

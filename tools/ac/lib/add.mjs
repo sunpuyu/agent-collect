@@ -54,7 +54,10 @@ export function buildSkeleton(target, { kind, host, repo }) {
               ? { cc_switch: { resource: 'mcp' } }
               : { manual: ['TODO 安装命令'] },
         tags: [],
-        notes: 'TODO 写坑：体积、依赖、要不要 key',
+        notes:
+          kind === 'mcp' || kind === 'skill' || kind === 'prompt'
+            ? 'TODO 写坑：体积、依赖、要不要 key'
+            : 'TODO 写坑；并写清 cc-switch 为什么管不了（管得了就该走 cc-switch）',
       },
       id,
     };
@@ -84,7 +87,10 @@ export function buildSkeleton(target, { kind, host, repo }) {
           ? { dsh: { package: `@local/${id}`, link: true, bundles: true } }
           : { manual: ['TODO 安装方式'] },
       tags: ['self-developed'],
-      notes: 'TODO 写坑',
+      notes:
+        detectedKind === 'plugin'
+          ? 'TODO 写坑；并写清 cc-switch 为什么管不了（DSH 插件走 ac 直装）'
+          : 'TODO 写坑：本机路径、依赖、要不要 key',
     },
     id,
   };
