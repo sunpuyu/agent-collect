@@ -1,0 +1,39 @@
+{
+  "$schema": "./_schema.json",
+  "id": "diagram-design",
+  "kind": "skill",
+  "host": "any",
+  "name": "Diagram Design",
+  "summary": "把架构、流程、数据模型等 54 类图做成自包含 HTML/SVG，带品牌化视觉规范。",
+  "features": [
+    "54 种图型：架构图、时序、ER、Sankey、Wardley、甘特、鱼骨图等",
+    "产出单文件 HTML + 内联 SVG，可导出 PNG / SVG / PDF",
+    "能从 .drawio、Mermaid、Excalidraw、PlantUML 导入重绘",
+    "内置设计 token 与品牌 profile，同一套配色贯穿所有图"
+  ],
+  "upstream": {
+    "repo": "cathrynlavery/diagram-design",
+    "url": "https://github.com/cathrynlavery/diagram-design",
+    "ref": "main",
+    "path": "skills/diagram-design",
+    "license": "MIT",
+    "checked_at": "2026-12-10"
+  },
+  "managed_by": "cc-switch",
+  "install": {
+    "cc_switch": {
+      "resource": "skill",
+      "repo": "cathrynlavery/diagram-design",
+      "directory": "skills/diagram-design",
+      "branch": "main"
+    }
+  },
+  "skills": ["diagram-design"],
+  "apps": ["codex", "dsh"],
+  "requires": {
+    "bins": ["python"],
+    "post_install": ["pip install playwright && playwright install chromium"]
+  },
+  "tags": ["diagram", "visualization"],
+  "notes": "上游整仓约 42MB（references/ assets/ scripts/ 占大头）。cc-switch 的 skill 深链只加仓库，还要在 Skills → 发现 里把「安装到」选成 Codex + DSH 再点安装。PNG 导出依赖 Python + Playwright/Chromium，纯出 HTML/SVG 不需要。"
+}

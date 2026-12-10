@@ -18,6 +18,7 @@
 | [Xing 视频工坊](catalog/dsh-xing-video.json) | 插件 · DSH | DSH | ac 直装 | 自研 | 在 DSH 里直接生成视频：聊天里的 5 个工具 + 独立 Web 面板 + 配套 skill。 |
 | [Understand Anything](catalog/understand-anything.json) | 插件 · Claude Code | Claude Code | 手动命令 | [Egonex-AI/Understand-Anything](https://github.com/Egonex-AI/Understand-Anything) | 多智能体扫一遍代码库，生成可交互的知识图谱，用来快速读懂陌生项目。 |
 | [Anthropic 官方文档技能包](catalog/anthropic-docs-skills.json) | Skill | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） | cc-switch 仓库 | [anthropics/skills](https://github.com/anthropics/skills)（`skills`） | Word / PDF / PPT / Excel 四类文档的读取、生成与校验，Anthropic 官方维护。 |
+| [Diagram Design](catalog/diagram-design.json) | Skill | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） | cc-switch 仓库 | [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design)（`skills/diagram-design`） | 把架构、流程、数据模型等 54 类图做成自包含 HTML/SVG，带品牌化视觉规范。 |
 | [PPT Master](catalog/ppt-master.json) | Skill | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） | cc-switch 仓库 | [hugohe3/ppt-master](https://github.com/hugohe3/ppt-master)（`skills/ppt-master`） | 把文档、网页、PDF 转成能在 PowerPoint 里继续编辑的原生 PPTX。 |
 
 三点说明：
@@ -74,6 +75,7 @@ node tools/ac/ac.mjs export --all               # 只生成导入文件，不改
 | `dsh-xing-video` | Xing 视频工坊 | ac 直装 | DSH |
 | `understand-anything` | Understand Anything | 手动命令 | Claude Code |
 | `anthropic-docs-skills` | Anthropic 官方文档技能包 | cc-switch 仓库 | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） |
+| `diagram-design` | Diagram Design | cc-switch 仓库 | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） |
 | `ppt-master` | PPT Master | cc-switch 仓库 | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） |
 
 ## 新增一个工具
