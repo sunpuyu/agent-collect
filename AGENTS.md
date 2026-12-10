@@ -23,6 +23,12 @@ node tools/ac/ac.mjs verify                               # 4. 必须 0 problems
 
 `verify` 会逐条告诉你还漏了什么、该跑哪条命令。提交时 pre-commit hook 会再拦一次；CI 也会跑。
 
+新 clone 的仓库第一次先装钩子（钩子在 `.git/hooks`，不随仓库分发）：
+
+```powershell
+node tools/ac/ac.mjs hooks install
+```
+
 ## 不要做的事
 
 - 不要手改 `README.md`（与 catalog 不一致时 `verify` 直接失败）。
