@@ -178,7 +178,7 @@ DSH 插件的安装原理：改 `~/.dsh/profiles/<profile>/package.json` 的 `li
 | `ac install --all --apply` | 全量安装 |
 | `ac export --all` | 只生成导入文件（`~/.agent-collect/out/`），不改配置 |
 | `ac status` | 清单 vs 本机对账 |
-| `ac doctor` | 环境自检（Node、cc-switch、DSH profile、密钥、体积） |
+| `ac doctor` | 环境自检（Node、cc-switch、DSH profile、密钥、体积；还会比对已装配置里的 key 和 `.env` 是否一致） |
 | `ac verify` | 校验 catalog / README / vendor 是否同步（**改完必跑**） |
 | `ac hooks install` | 安装 pre-commit 钩子，提交前自动跑 verify |
 | `ac env` | 看需要哪些密钥、当前从哪读到的 |
@@ -196,6 +196,7 @@ DSH 插件的安装原理：改 `~/.dsh/profiles/<profile>/package.json` 的 `li
 - 初始化：`ac env --init` 生成模板，再填值；`ac env` 可以随时看哪个变量还没配。
 - `~/.agent-collect/out/` 里的深链和 `mcp-servers.json` **含真实密钥**，不要分享、不要提交；唤起 cc-switch 成功后 `ac` 会自动删掉 `deeplinks.*`，`mcp-servers.json` 留着手动粘贴用，用完自己删。
 - `ac verify` 会扫描仓库和 `out/`：仓库里没被忽略的明文 key 直接判失败，已忽略的和 `out/` 里的只提醒。
+- `ac doctor` 会比对**已装配置里的 key** 和 `.env` 里的是不是同一个（只比是否相同，不打印值）——换了 key 忘记重装时，这里会直接报出来。
 - cc-switch 会把 MCP 的 env 明文存进它自己的数据库和各客户端配置，这是它的既有行为；仓库这边只能保证不落盘。
 - cc-switch 的 `~/.cc-switch/backups/` 每次启动都会存一份含明文 key 的快照，而且不会自己清理：`node tools/ac/scripts/scrub-cc-switch-backups.mjs` 体检，`--apply` 就地清洗（值换成 REDACTED 并 VACUUM）。
 

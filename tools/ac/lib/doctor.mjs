@@ -11,6 +11,7 @@ import {
   stateDir,
 } from './paths.mjs';
 import { loadCatalog, validateCatalog, lookupEnv, envSourceOf } from './catalog.mjs';
+import { envDrift } from './drift.mjs';
 import { dshPlugins, staleLinks } from './dsh.mjs';
 import { readState } from './state.mjs';
 
@@ -81,6 +82,19 @@ export function runDoctor() {
   for (const name of needed) {
     if (lookupEnv(name)) add('ok', `环境变量 ${name}`, `取自${envSourceOf(name)}`);
     else add('warn', `环境变量 ${name}`, '未设置；安装对应条目时会失败');
+  }
+
+  // 密钥漂移：.env 里的 key 和已装配置里的是不是同一个（只比是否相同，不打印值）
+  for (const d of envDrift(entries, lookupEnv)) {
+    if (d.same) {
+      add('ok', `key 一致 ${d.id}`, `${d.label}（${d.actualLen} 位）`);
+    } else {
+      add(
+        'warn',
+        `key 不一致 ${d.id}`,
+        `${d.label} 里是 ${d.actualLen} 位、${d.varName} 在 .env 里是 ${d.expectedLen} 位；重跑 ac install，或去客户端里重存`,
+      );
+    }
   }
 
   // 状态目录与迁移遗留
