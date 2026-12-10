@@ -25,7 +25,10 @@ function agentsOf(e) {
     const apps = (e.apps || []).map((a) => APP_LABEL[a] || a);
     return apps.length ? apps.join(' / ') : '任意 MCP 客户端';
   }
-  if (e.kind === 'skill') return '所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等）';
+  if (e.kind === 'skill') {
+    const apps = (e.apps || []).map((a) => APP_LABEL[a] || a);
+    return apps.length ? apps.join(' / ') : '所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等）';
+  }
   return '所有 cc-switch 宿主';
 }
 
