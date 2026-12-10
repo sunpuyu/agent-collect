@@ -76,6 +76,8 @@ export function renderReadme(entries = loadCatalog()) {
 - \`vendor/\` —— 自研源码，全量保留
 - \`tools/ac/\` —— 零依赖安装器
 
+> **改这个仓库前请先读 [AGENTS.md](AGENTS.md)。** 新增工具必须同步 \`catalog/\` 和本文件，改完跑 \`node tools/ac/ac.mjs verify\`——README 是 \`ac readme\` 生成的，手改会被判定为不一致。
+
 ## 工具清单
 
 ${toolTable(entries)}
@@ -230,6 +232,8 @@ DSH 插件的安装原理：改 \`~/.dsh/profiles/<profile>/package.json\` 的 \
 | \`ac export --all\` | 只生成导入文件（\`~/.agent-collect/out/\`），不改配置 |
 | \`ac status\` | 清单 vs 本机对账 |
 | \`ac doctor\` | 环境自检（Node、cc-switch、DSH profile、密钥、体积） |
+| \`ac verify\` | 校验 catalog / README / vendor 是否同步（**改完必跑**） |
+| \`ac hooks install\` | 安装 pre-commit 钩子，提交前自动跑 verify |
 | \`ac env\` | 看需要哪些密钥、当前从哪读到的 |
 | \`ac env --init\` | 生成 \`~/.agent-collect/.env\` 模板 |
 | \`ac readme\` | 重新生成本文件 |

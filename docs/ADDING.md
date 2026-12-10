@@ -1,5 +1,7 @@
 # 新增一个条目（5 步）
 
+> 先读 [AGENTS.md](../AGENTS.md)。这里的每一步都由 `ac verify` 检查，漏了会被拦下。
+
 ## 1. 生成骨架
 
 ```powershell
@@ -35,18 +37,27 @@ node tools/ac/ac.mjs add owner/repo --kind mcp
 | `agent-collect` | DSH 插件（Cordis bundle）这类 cc-switch 管不了的 |
 | `manual` | 需要官方 CLI 交互确认的，如 Claude 插件 marketplace |
 
-## 4. 自检
+## 4. 自检并同步 README
 
 ```powershell
-node tools/ac/ac.mjs list --json      # 能否解析、字段是否齐
 node tools/ac/ac.mjs plan <id>        # 干跑，看动作是否符合预期
+node tools/ac/ac.mjs readme           # 从 catalog 重新生成 README（不要手改）
+node tools/ac/ac.mjs verify           # 必须 0 problems
 ```
+
+`verify` 会检查：字段是否齐、中文描述有没有留 TODO、`vendor/` 里有没有没登记的孤儿工具、README 是否和 catalog 一致、`local.path` 是否存在。有问题它会直接告诉你该跑哪条命令。
 
 ## 5. 提交
 
 ```powershell
-git add catalog/<id>.json
+git add catalog/<id>.json README.md
 git commit -m "catalog: 新增 <name>"
+```
+
+装一次钩子，之后每次提交都会自动跑 `verify`：
+
+```powershell
+node tools/ac/ac.mjs hooks install
 ```
 
 ## 硬性规则

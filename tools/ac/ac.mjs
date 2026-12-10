@@ -32,6 +32,7 @@ import {
   dshPlugins,
 } from './lib/dsh.mjs';
 import { runDoctor } from './lib/doctor.mjs';
+import { runVerify } from './lib/verify.mjs';
 import { writeReadme } from './lib/readme.mjs';
 import { addEntry } from './lib/add.mjs';
 import { recordInstall, readState } from './lib/state.mjs';
@@ -39,6 +40,7 @@ import { repoRoot, dshProfileDir, dshHome, envPath } from './lib/paths.mjs';
 import { table, ok, warn, bad, info } from './lib/ui.mjs';
 
 const ALIAS = 'node tools/ac/ac.mjs';
+const HOOK_MARK = '# agent-collect pre-commit';
 
 function parseArgs(argv) {
   const args = { ids: [], flags: {} };
@@ -537,6 +539,103 @@ function cmdEnv(args) {
   if (rows.some((r) => r[1] === '缺失')) process.exitCode = 1;
 }
 
+// ---------------------------------------------------------------- verify / hooks
+
+function cmdVerify(args) {
+  const problems = runVerify();
+  if (!problems.length) {
+    console.log(ok('校验通过：catalog、README、vendor 三者一致'));
+    return;
+  }
+  console.error(bad(`发现 ${problems.length} 个问题：`));
+  for (const p of problems) {
+    console.error(`  ✗ ${p.message}`);
+    if (p.fix) console.error(`      修：${p.fix}`);
+  }
+  console.error('\n修完再跑一次 ac verify；提交时 pre-commit hook 也会拦。');
+  process.exitCode = 1;
+  if (flag(args, 'json')) console.log(JSON.stringify(problems, null, 2));
+}
+
+function hookScript() {
+  return `#!/bin/sh
+${HOOK_MARK}
+# 提交前校验 catalog / README / vendor 是否同步。移除：node tools/ac/ac.mjs hooks remove
+NODE_BIN="$(command -v node 2>/dev/null || true)"
+if [ -z "$NODE_BIN" ] && [ -n "$DSH_HOME" ] && [ -d "$DSH_HOME/dsh-runtimes" ]; then
+  NODE_BIN="$(ls -d "$DSH_HOME"/dsh-runtimes/*/dependencies/node/bin/node.exe 2>/dev/null | head -n1)"
+fi
+if [ -z "$NODE_BIN" ]; then
+  echo "! agent-collect: 没找到 node，跳过校验"
+  exit 0
+fi
+"$NODE_BIN" tools/ac/ac.mjs verify || {
+  echo ""
+  echo "提交被拦下：按上面的提示修完，再运行 node tools/ac/ac.mjs verify"
+  exit 1
+}
+`;
+}
+
+function cmdHooks(args) {
+  const action = args.ids[0] || 'status';
+  const gitDir = path.join(repoRoot, '.git');
+  const hookFile = path.join(gitDir, 'hooks', 'pre-commit');
+
+  if (action === 'status') {
+    if (!fs.existsSync(gitDir)) {
+      console.log(warn('当前目录不是 git 仓库'));
+      return;
+    }
+    if (!fs.existsSync(hookFile)) {
+      console.log(warn('未安装 pre-commit hook：运行 ac hooks install'));
+      return;
+    }
+    const text = fs.readFileSync(hookFile, 'utf8');
+    console.log(
+      text.includes(HOOK_MARK)
+        ? ok('pre-commit hook 已安装（提交前会跑 ac verify）')
+        : warn('pre-commit 存在但不是本工具装的，没动它'),
+    );
+    return;
+  }
+
+  if (!fs.existsSync(gitDir)) throw new Error('当前目录不是 git 仓库，装不了 hook');
+
+  if (action === 'install') {
+    if (fs.existsSync(hookFile)) {
+      const text = fs.readFileSync(hookFile, 'utf8');
+      if (!text.includes(HOOK_MARK)) {
+        throw new Error(`已存在别的 pre-commit hook（${hookFile}），先手动合并或删掉再来`);
+      }
+    }
+    fs.mkdirSync(path.dirname(hookFile), { recursive: true });
+    fs.writeFileSync(hookFile, hookScript(), 'utf8');
+    try {
+      fs.chmodSync(hookFile, 0o755);
+    } catch {
+      /* Windows 上 chmod 常常无效，git 照样会跑 */
+    }
+    console.log(ok(`已安装 pre-commit hook：${hookFile}`));
+    console.log(info('以后每次 commit 前都会跑 ac verify，不同步就拒绝提交'));
+    return;
+  }
+
+  if (action === 'remove') {
+    if (!fs.existsSync(hookFile)) {
+      console.log(warn('本来就没装'));
+      return;
+    }
+    const text = fs.readFileSync(hookFile, 'utf8');
+    if (!text.includes(HOOK_MARK)) throw new Error('这个 hook 不是本工具装的，没动它');
+    fs.unlinkSync(hookFile);
+    console.log(ok('已移除 pre-commit hook'));
+    return;
+  }
+
+  throw new Error(`未知操作：${action}（可用 install / remove / status）`);
+}
+
 // ---------------------------------------------------------------- doctor / readme / add
 
 function cmdDoctor() {
@@ -589,6 +688,8 @@ function cmdHelp() {
   ${ALIAS} install <id...> | --all [--apply] [--no-open] [--no-deps]
   ${ALIAS} export <id...> | --all            只生成导入文件，不执行任何写入
   ${ALIAS} status                            清单 vs 本机对账
+  ${ALIAS} verify                            校验 catalog / README / vendor 是否同步（提交前必跑）
+  ${ALIAS} hooks [install|remove|status]      安装 pre-commit 校验钩子
   ${ALIAS} env [--init]                      看/生成密钥模板
   ${ALIAS} doctor                            环境自检
   ${ALIAS} readme [--check]                  从 catalog 重新生成 README
@@ -618,6 +719,10 @@ function main() {
       return cmdStatus(args);
     case 'env':
       return cmdEnv(args);
+    case 'verify':
+      return cmdVerify(args);
+    case 'hooks':
+      return cmdHooks(args);
     case 'doctor':
       return cmdDoctor();
     case 'readme':
