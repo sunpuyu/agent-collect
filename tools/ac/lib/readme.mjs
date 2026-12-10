@@ -213,11 +213,12 @@ DSH 插件的安装原理：改 \`~/.dsh/profiles/<profile>/package.json\` 的 \
 
 如果这个网站产物是 npm / pip 包，也可以不写 \`web\`，直接把安装命令写进 \`install.manual\`（如 \`npm i -g some-cli\`）。
 
-### 三条通用规则
+### 四条通用规则
 
 1. **中文描述必填**：\`summary\` ≤80 字说清用途，\`features\` 3~5 条；\`ac\` 会拒绝留 TODO 的条目。
 2. **密钥只写占位**：\`\${env:NAME}\`，真实值进 \`~/.agent-collect/.env\`（见下节），仓库里不出现任何 key。
-3. **提交前自检**：\`ac list\`（能否解析）→ \`ac plan <id>\`（动作对不对）→ \`ac readme\`（重新生成本文件）。
+3. **不确定就问**：仓库地址、包名、装到哪个宿主、功能描述，没核实清楚就不要填——先查（GitHub / npm / 本机配置），查不到就问人，别编。
+4. **提交前自检**：\`ac list\`（能否解析）→ \`ac plan <id>\`（动作对不对）→ \`ac readme\` → \`ac verify\`（必须 0 problems）。
 
 更细的步骤见 [docs/ADDING.md](docs/ADDING.md)。
 

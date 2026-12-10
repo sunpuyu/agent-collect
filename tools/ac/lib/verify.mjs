@@ -94,6 +94,18 @@ export function runVerify() {
     }
   }
 
+  // 4.5) 开源条目必须留下「核对过的日期」，逼着人去查证来源
+  for (const e of entries) {
+    if (!e.upstream) continue;
+    const checked = e.upstream.checked_at;
+    if (!checked || !/^\d{4}-\d{2}-\d{2}$/.test(checked)) {
+      add(
+        `${e.__fileBase}: upstream.checked_at 缺失或格式不对`,
+        '填你核对过仓库/子目录有效时的日期，格式 YYYY-MM-DD',
+      );
+    }
+  }
+
   // 5) vendor 里的孤儿工具
   const registered = new Set(
     entries.filter((e) => e.local?.path).map((e) => path.resolve(repoRoot, e.local.path)),

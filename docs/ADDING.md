@@ -63,5 +63,7 @@ node tools/ac/ac.mjs hooks install
 ## 硬性规则
 
 - 开源项目**只写链接**（`upstream.repo` + `path` + `ref`），不复制内容进仓库。
+- `upstream.checked_at` 必填：填你**核对过**仓库和子目录有效的那天（`verify` 会查格式）。
+- 拿不准的（仓库地址、包名、装到哪个宿主、功能怎么描述）先问，不要编；宁可留 TODO 让 `verify` 拦住。
 - 任何 key / token / 本机绝对路径都不入库；路径用 `${repo}`，密钥用 `${env:NAME}`。
 - 单个条目入库体积 > 200KB 一律拒绝（`ac doctor` 会拦）。
