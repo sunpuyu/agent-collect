@@ -15,6 +15,7 @@ import {
   selectEntries,
   resolveVars,
   envSourceOf,
+  lookupEnv,
 } from './lib/catalog.mjs';
 import {
   mcpLink,
@@ -34,7 +35,7 @@ import { runDoctor } from './lib/doctor.mjs';
 import { writeReadme } from './lib/readme.mjs';
 import { addEntry } from './lib/add.mjs';
 import { recordInstall, readState } from './lib/state.mjs';
-import { repoRoot, dshProfileDir, dshHome } from './lib/paths.mjs';
+import { repoRoot, dshProfileDir, dshHome, envPath } from './lib/paths.mjs';
 import { table, ok, warn, bad, info } from './lib/ui.mjs';
 
 const ALIAS = 'node tools/ac/ac.mjs';
@@ -478,6 +479,64 @@ function cmdStatus(args) {
   }
 }
 
+// ---------------------------------------------------------------- env
+
+function requiredEnv(entries) {
+  const vars = new Map();
+  for (const e of entries) {
+    for (const name of e.requires?.env || []) {
+      if (!vars.has(name)) vars.set(name, []);
+      vars.get(name).push(e.id);
+    }
+  }
+  return vars;
+}
+
+function cmdEnv(args) {
+  const { entries } = loadOrFail();
+  const vars = requiredEnv(entries);
+  if (!vars.size) {
+    console.log('清单里没有任何需要密钥的条目。');
+    return;
+  }
+
+  if (flag(args, 'init')) {
+    if (fs.existsSync(envPath)) {
+      console.log(warn(`${envPath} 已存在，没动它（要重写请先自己备份删除）`));
+    } else {
+      fs.mkdirSync(path.dirname(envPath), { recursive: true });
+      const lines = [
+        '# agent-collect 密钥。这个文件不进 git，也不要发给任何人。',
+        '# 只写 KEY=VALUE，不要 export、不要引号；留空视为没配。',
+        '# 也可以不建这个文件，改用系统环境变量（优先级更高）。',
+        '',
+      ];
+      for (const [name, ids] of vars) {
+        lines.push(`# 用到它的条目：${ids.join('、')}`);
+        lines.push(`${name}=`);
+        lines.push('');
+      }
+      fs.writeFileSync(envPath, lines.join('\n'), 'utf8');
+      console.log(ok(`已生成模板 ${envPath}`));
+      console.log(info('填好值之后跑 ac doctor 确认；ac env 可以随时回来看状态。'));
+    }
+  }
+
+  const rows = [];
+  for (const [name, ids] of vars) {
+    const value = lookupEnv(name);
+    rows.push([
+      name,
+      value ? '已配置' : '缺失',
+      value ? envSourceOf(name) : '-',
+      ids.join(', '),
+    ]);
+  }
+  console.log(table(['变量', '状态', '来源', '用到它的条目'], rows));
+  console.log(`\n模板：${envPath}（ac env --init 生成）`);
+  if (rows.some((r) => r[1] === '缺失')) process.exitCode = 1;
+}
+
 // ---------------------------------------------------------------- doctor / readme / add
 
 function cmdDoctor() {
@@ -530,6 +589,7 @@ function cmdHelp() {
   ${ALIAS} install <id...> | --all [--apply] [--no-open] [--no-deps]
   ${ALIAS} export <id...> | --all            只生成导入文件，不执行任何写入
   ${ALIAS} status                            清单 vs 本机对账
+  ${ALIAS} env [--init]                      看/生成密钥模板
   ${ALIAS} doctor                            环境自检
   ${ALIAS} readme [--check]                  从 catalog 重新生成 README
   ${ALIAS} add <路径|owner/repo> [--kind]     生成新条目骨架
@@ -556,6 +616,8 @@ function main() {
       return cmdExport(args);
     case 'status':
       return cmdStatus(args);
+    case 'env':
+      return cmdEnv(args);
     case 'doctor':
       return cmdDoctor();
     case 'readme':

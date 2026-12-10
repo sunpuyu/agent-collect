@@ -10,6 +10,16 @@ node tools/ac/ac.mjs add D:\path\to\tool --kind skill
 node tools/ac/ac.mjs add owner/repo --kind mcp
 ```
 
+三种来源的写法不同：
+
+| 来源 | 字段 | 说明 |
+| --- | --- | --- |
+| GitHub | `upstream` | `repo` + `path`（子目录）+ `ref`；不复制内容 |
+| 自研 | `local` | 源码放 `vendor/`，填相对路径 |
+| 网站 | `web` | 只有 ZIP/安装包时用；`url` + 可选 `sha256`，安装步骤写 `install.manual`，`managed_by` 必须是 `manual` |
+
+`upstream` / `local` / `web` 三选一，`ac doctor` 会查。
+
 ## 2. 填中文描述（必填，不能留 TODO）
 
 - `summary`：一句话说**它替你做什么**，≤80 字。

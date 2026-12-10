@@ -54,6 +54,18 @@
       "properties": { "path": { "type": "string" } },
       "additionalProperties": false
     },
+    "web": {
+      "description": "非 Git 来源（官网 ZIP、厂商市场、安装包）。与 upstream / local 三选一",
+      "type": "object",
+      "required": ["url"],
+      "properties": {
+        "url": { "type": "string", "description": "下载页或直链" },
+        "sha256": { "type": "string", "description": "可选，校验下载完整性" },
+        "version": { "type": "string" },
+        "note": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
     "managed_by": {
       "enum": ["cc-switch", "agent-collect", "manual"],
       "description": "谁来执行安装与日常开关：cc-switch 能管 / 只能由 ac 管 / 只能手动"

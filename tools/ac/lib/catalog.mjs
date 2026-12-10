@@ -130,8 +130,21 @@ export function validateCatalog(entries) {
     }
     if (e.kind === 'mcp' && !e.server) problems.push(`${where}: kind=mcp 必须有 server`);
     if (e.kind === 'plugin' && !e.host) problems.push(`${where}: kind=plugin 必须有 host`);
-    if (e.kind === 'plugin' && !e.upstream && !e.local) {
-      problems.push(`${where}: 插件必须二选一——upstream 或 local`);
+
+    // 来源三选一：GitHub / 自研 / 网站
+    const sources = [e.upstream, e.local, e.web].filter(Boolean);
+    if (e.kind !== 'prompt' && sources.length === 0) {
+      problems.push(`${where}: 必须至少有 upstream（GitHub）、local（自研）或 web（网站）之一`);
+    }
+    if (sources.length > 1) {
+      problems.push(`${where}: upstream / local / web 只能选一个，别混着写`);
+    }
+    if (e.web && !e.web.url) problems.push(`${where}: web.url 必填`);
+    if (e.web && e.managed_by !== 'manual') {
+      problems.push(`${where}: 网站来源装不了，managed_by 应为 manual（步骤写在 install.manual）`);
+    }
+    if (e.web && !(e.install?.manual || []).length) {
+      problems.push(`${where}: 网站来源必须把安装步骤写进 install.manual`);
     }
     if (e.managed_by === 'agent-collect' && e.kind === 'plugin' && !e.install?.dsh) {
       problems.push(`${where}: managed_by=agent-collect 的插件需要 install.dsh`);
@@ -140,12 +153,6 @@ export function validateCatalog(entries) {
     const flat = JSON.stringify(e);
     for (const pattern of [/sk-[A-Za-z0-9]{16,}/, /ghp_[A-Za-z0-9]{20,}/, /AKIA[0-9A-Z]{16}/]) {
       if (pattern.test(flat)) problems.push(`${where}: 疑似密钥（${pattern}），请改用 \${env:NAME}`);
-    }
-    if (e.kind === 'skill' && !e.upstream && !e.local) {
-      problems.push(`${where}: skill 必须二选一——upstream 或 local`);
-    }
-    if (e.kind === 'mcp' && !e.upstream && !e.local) {
-      problems.push(`${where}: mcp 要么 upstream、要么 local、要么纯命令（写 notes 说明）`);
     }
   }
   return problems;

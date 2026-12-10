@@ -5,82 +5,257 @@ import { repoRoot, catalogDir } from './paths.mjs';
 import { loadCatalog } from './catalog.mjs';
 
 const KIND_LABEL = { skill: 'Skill', mcp: 'MCP', plugin: '插件', prompt: '提示词' };
-const MANAGER_LABEL = {
-  'cc-switch': 'cc-switch',
-  'agent-collect': 'agent-collect',
-  manual: '手动',
+const APP_LABEL = {
+  claude: 'Claude Code',
+  codex: 'Codex',
+  gemini: 'Gemini CLI',
+  opencode: 'OpenCode',
+  hermes: 'Hermes',
+  pi: 'Pi',
+  dsh: 'DSH',
+  mcode: 'MiniMax Code',
+  agy: 'Antigravity',
+  grokbuild: 'Grok Build',
 };
 
-export function renderReadme(entries = loadCatalog()) {
+/** 这个工具装到哪些智能体上。 */
+function agentsOf(e) {
+  if (e.kind === 'plugin') return APP_LABEL[e.host] || e.host || '-';
+  if (e.kind === 'mcp') {
+    const apps = (e.apps || []).map((a) => APP_LABEL[a] || a);
+    return apps.length ? apps.join(' / ') : '任意 MCP 客户端';
+  }
+  if (e.kind === 'skill') return '所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等）';
+  return '所有 cc-switch 宿主';
+}
+
+/** 安装通道：谁负责执行。 */
+function channelOf(e) {
+  if (e.managed_by === 'agent-collect') return 'ac 直装';
+  if (e.managed_by === 'manual') return '手动命令';
+  if (e.kind === 'mcp') return 'cc-switch 深链';
+  if (e.kind === 'skill') return 'cc-switch 仓库';
+  return 'cc-switch';
+}
+
+function sourceOf(e) {
+  if (e.upstream) {
+    const url = e.upstream.url || `https://github.com/${e.upstream.repo}`;
+    const sub = e.upstream.path ? `（\`${e.upstream.path}\`）` : '';
+    return `[${e.upstream.repo}](${url})${sub}`;
+  }
+  if (e.web) return `[网站](${e.web.url})`;
+  if (e.local) return '自研';
+  return '-';
+}
+
+function toolTable(entries) {
   const rows = entries.map((e) => {
-    const kind = e.kind === 'plugin' ? `${KIND_LABEL.plugin}（${e.host}）` : KIND_LABEL[e.kind];
-    const source = e.upstream ? `[${e.upstream.repo}](${e.upstream.url || `https://github.com/${e.upstream.repo}`})` : '自研';
-    return [
-      `[${e.name}](catalog/${e.__fileBase})`,
-      kind,
-      MANAGER_LABEL[e.managed_by] || e.managed_by,
-      source,
-      e.summary,
-    ];
+    const kind = e.kind === 'plugin' ? `插件 · ${APP_LABEL[e.host] || e.host}` : KIND_LABEL[e.kind];
+    return `| [${e.name}](catalog/${e.__fileBase}) | ${kind} | ${agentsOf(e)} | ${channelOf(e)} | ${sourceOf(e)} | ${e.summary} |`;
   });
+  return [
+    '| 工具 | 类型 | 适用智能体 | 安装方式 | 来源 | 功能 |',
+    '| --- | --- | --- | --- | --- | --- |',
+    ...rows,
+  ].join('\n');
+}
 
-  const header = [
-    '# agent-collect',
-    '',
-    '我的智能体工具清单。自研的留源码，开源的只记一条安装链接——换电脑不用再到处翻目录。',
-    '',
-    '## 一键恢复',
-    '',
-    '```powershell',
-    'git clone git@github.com:sunpuyu/agent-collect.git',
-    'cd agent-collect',
-    'node tools/ac/ac.mjs doctor            # 环境自检',
-    'node tools/ac/ac.mjs install --all --apply   # 全部装好；cc-switch 弹窗确认一下',
-    '```',
-    '',
-    '常用命令：',
-    '',
-    '| 命令 | 作用 |',
-    '| --- | --- |',
-    '| `ac list` | 看清单：中文说明、谁管、装没装 |',
-    '| `ac plan --all` | 干跑，看会做什么 |',
-    '| `ac install <id>` | 装单个 |',
-    '| `ac install --all --apply` | 全装 |',
-    '| `ac export` | 只生成导入文件，不动配置 |',
-    '| `ac doctor` | 自检 |',
-    '| `ac status` | 清单 vs 本机对账 |',
-    '| `ac readme` | 重新生成本文件 |',
-    '',
-    '（把 `node tools/ac/ac.mjs` 简写成 `ac`：`npm link` 或加个别名都行。）',
-    '',
-    '## 收录清单',
-    '',
-    '| 工具 | 类型 | 谁管安装 | 来源 | 说明 |',
-    '| --- | --- | --- | --- | --- |',
-    ...rows.map((r) => `| ${r.join(' | ')} |`),
-    '',
-    '「谁管安装」的含义：`cc-switch` = 装完出现在 cc-switch 的 MCP / Skills 面板里，日常开关和更新都在那边；`agent-collect` = cc-switch 管不了（比如 DSH 插件），只能由 `ac` 写；`手动` = 需要执行官方 CLI。',
-    '',
-    '## 目录约定',
-    '',
-    '```',
-    'catalog/   一条一个 JSON：来源链接 + 中文说明 + 安装方式（唯一事实源）',
-    'vendor/    自研源码，全量保留',
-    'tools/ac/  安装器，零依赖',
-    'docs/      设计与新增条目的说明',
-    '```',
-    '',
-    '开源项目**不入库**，只记 `owner/repo` + 子目录 + ref。新增条目的流程见 [docs/ADDING.md](docs/ADDING.md)，整体设计见 [docs/DESIGN.md](docs/DESIGN.md)。',
-    '',
-    '## 安全',
-    '',
-    '- 清单里只有 `${env:NAME}` 占位符，密钥在 `~/.agent-collect/.env` 或系统环境变量里。',
-    '- `~/.agent-collect/out/` 里的深链和 `mcp-servers.json` 含真实密钥，不要分享、不要提交。',
-    '- cc-switch 会把 MCP 的 env 明文存在它自己的数据库和各客户端配置里，这是它的既有行为。',
-    '',
-  ];
+function installMatrix(entries) {
+  const rows = entries.map((e) => `| \`${e.id}\` | ${e.name} | ${channelOf(e)} | ${agentsOf(e)} |`);
+  return ['| id | 工具 | 安装方式 | 装到 |', '| --- | --- | --- | --- |', ...rows].join('\n');
+}
 
-  return header.join('\n');
+export function renderReadme(entries = loadCatalog()) {
+  return `# agent-collect
+
+我的智能体工具清单：自研的留源码，开源的只记一条安装链接。
+换电脑 → clone 本仓库 → \`ac install --all --apply\`，把 DSH / Claude Code / Codex / OpenCode 上的工具装回来。
+
+- \`catalog/\` —— 一条一个 JSON：来源链接 + 中文说明 + 安装方式（唯一事实源）
+- \`vendor/\` —— 自研源码，全量保留
+- \`tools/ac/\` —— 零依赖安装器
+
+## 工具清单
+
+${toolTable(entries)}
+
+三点说明：
+
+- **适用智能体**指这个工具最终装进哪个客户端；MCP 和 Skill 可以被多个客户端共用，插件只能给对应宿主用。
+- 这张表是「收录」，本机装没装用 \`ac status\` 看——安装状态跟机器绑定，写进 README 只会跨机过期。
+- 「安装方式」决定谁执行：\`cc-switch\` 的装完能在面板里开关和更新；\`ac 直装\` 的是 cc-switch 管不了的（比如 DSH 插件）；\`手动命令\` 需要自己跑一条官方 CLI。
+
+## 安装
+
+### 前置
+
+| 需要 | 说明 |
+| --- | --- |
+| Node ≥ 20 | \`ac\` 用它跑；DSH 自带的 node 也行 |
+| cc-switch | 管 MCP 和 Skill；没装不影响 DSH 插件，只是要手动粘 JSON |
+| DSH（可选） | 要装 DSH 插件的话，得先启动过一次，有 \`~/.dsh/profiles/<profile>\` |
+
+### 全量安装
+
+\`\`\`powershell
+git clone git@github.com:sunpuyu/agent-collect.git
+cd agent-collect
+
+node tools/ac/ac.mjs doctor                  # 先看环境缺什么
+node tools/ac/ac.mjs install --all --apply   # 全装
+\`\`\`
+
+不带 \`--apply\` 是干跑，只打印计划。装完按来源分三类收尾：
+
+| 装的是什么 | 你还要做什么 |
+| --- | --- |
+| DSH 插件 | 无，重启 DSH 生效 |
+| MCP | cc-switch 会弹确认框，点确认即可（一次链接覆盖所有 MCP） |
+| Skill | 深链只把仓库加进「发现」，还要在 cc-switch → Skills → 发现 里勾选安装 |
+| 手动命令 | 复制 \`~/.agent-collect/out/manual.md\` 里的命令执行 |
+
+### 只装一个
+
+\`\`\`powershell
+node tools/ac/ac.mjs list                       # 看 id
+node tools/ac/ac.mjs install ppt-master --apply # 装单个
+node tools/ac/ac.mjs plan --all                 # 只看不装
+node tools/ac/ac.mjs export --all               # 只生成导入文件，不改任何配置
+\`\`\`
+
+安装矩阵（id 可以直接用于 \`ac install <id>\`）：
+
+${installMatrix(entries)}
+
+## 新增一个工具
+
+工具可能来自三个地方，处理方式不同。先判断来源：
+
+| 来源 | catalog 里怎么记 | 代码放哪 | 典型 managed_by |
+| --- | --- | --- | --- |
+| GitHub 开源 | \`upstream\`: owner/repo + 子目录 + ref | **不入库**，只记链接 | \`cc-switch\` 或 \`manual\` |
+| 自研 | \`local\`: vendor 下的相对路径 | 放 \`vendor/\` | \`agent-collect\`（插件）/ \`cc-switch\`（MCP、Skill） |
+| 网站下载（非 Git） | \`web\`: 下载地址 + 可选 sha256 + 手动步骤 | 一般不入库 | \`manual\` |
+
+### A. GitHub 上的开源工具
+
+\`\`\`powershell
+node tools/ac/ac.mjs add owner/repo --kind skill
+\`\`\`
+
+生成的 \`catalog/repo-name.json\` 需要你补三处：
+
+1. \`summary\` 和 \`features\`：中文，写「它替你做什么」，不写实现原理；
+2. \`upstream.path\`：仓库里的子目录（整个仓库就是工具就留空）；
+3. \`install\`：Skill 用 \`cc_switch.resource: "skill"\`，MCP 用 \`"mcp"\`，需要官方 CLI 的写 \`manual\`。
+
+\`\`\`json
+{
+  "id": "some-skill",
+  "kind": "skill",
+  "name": "Some Skill",
+  "summary": "一句话说清它替你做什么（≤80 字）",
+  "features": ["能力点 1", "能力点 2", "能力点 3"],
+  "upstream": { "repo": "owner/repo", "url": "https://github.com/owner/repo", "ref": "main", "path": "skills/some-skill", "license": "MIT", "checked_at": "2026-12-10" },
+  "managed_by": "cc-switch",
+  "install": { "cc_switch": { "resource": "skill", "repo": "owner/repo", "directory": "skills/some-skill", "branch": "main" } },
+  "notes": "体积、依赖、要不要 key"
+}
+\`\`\`
+
+### B. 自研工具
+
+1. 源码放进 \`vendor/<类型>/<名字>/\`（MCP 放 \`vendor/mcp/\`，DSH 插件放 \`vendor/plugins/dsh/\`）；
+2. 生成骨架：
+   \`\`\`powershell
+   node tools/ac/ac.mjs add vendor/plugins/dsh/my-plugin --kind plugin --host dsh
+   \`\`\`
+3. 按类型补字段：
+   - **DSH 插件**：\`managed_by: "agent-collect"\` + \`install.dsh\`（\`package\` 是包名，建议 \`@local/<id>\`）；
+   - **MCP**：\`managed_by: "cc-switch"\` + \`server\`（路径用 \`\${repo}\`，密钥用 \`\${env:NAME}\`）；
+   - **Skill**：放 \`vendor/skills/<名字>/\`，\`managed_by: "agent-collect"\`（v2 支持直装）。
+
+\`\`\`json
+{
+  "id": "my-plugin",
+  "kind": "plugin",
+  "host": "dsh",
+  "name": "My Plugin",
+  "summary": "它替你在 DSH 里做什么",
+  "local": { "path": "vendor/plugins/dsh/my-plugin" },
+  "managed_by": "agent-collect",
+  "install": { "dsh": { "package": "@local/my-plugin", "link": true, "bundles": true } }
+}
+\`\`\`
+
+DSH 插件的安装原理：改 \`~/.dsh/profiles/<profile>/package.json\` 的 \`link:\` 依赖和 \`dsh.profile.bundles\`，再跑 pnpm install。\`ac install\` 会备份原文件，幂等。
+
+### C. 网站下载的工具（没有 GitHub 仓库）
+
+比如官网直接给 ZIP、厂商应用市场、或者只提供安装包的工具。这种没法用 \`owner/repo\` 表达，用 \`web\` 字段记来源，\`manual\` 写步骤，\`ac install\` 会把地址和步骤打印出来：
+
+\`\`\`json
+{
+  "id": "vendor-tool",
+  "kind": "plugin",
+  "host": "claude",
+  "name": "Vendor Tool",
+  "summary": "这个工具解决什么问题",
+  "web": { "url": "https://example.com/download/vendor-tool.zip", "sha256": "可选，校验下载完整性", "version": "1.2.3" },
+  "managed_by": "manual",
+  "install": { "manual": ["下载上面的 ZIP 并解压到 ~/.claude/plugins/vendor-tool", "重启 Claude Code"] },
+  "notes": "闭源，站点可能改版，链接失效时用 ac doctor 会提示"
+}
+\`\`\`
+
+如果这个网站产物是 npm / pip 包，也可以不写 \`web\`，直接把安装命令写进 \`install.manual\`（如 \`npm i -g some-cli\`）。
+
+### 三条通用规则
+
+1. **中文描述必填**：\`summary\` ≤80 字说清用途，\`features\` 3~5 条；\`ac\` 会拒绝留 TODO 的条目。
+2. **密钥只写占位**：\`\${env:NAME}\`，真实值进 \`~/.agent-collect/.env\`（见下节），仓库里不出现任何 key。
+3. **提交前自检**：\`ac list\`（能否解析）→ \`ac plan <id>\`（动作对不对）→ \`ac readme\`（重新生成本文件）。
+
+更细的步骤见 [docs/ADDING.md](docs/ADDING.md)。
+
+## 命令速查
+
+| 命令 | 作用 |
+| --- | --- |
+| \`ac list\` | 看清单：中文说明、谁管、装没装 |
+| \`ac plan --all\` | 干跑，打印会执行的动作 |
+| \`ac install <id>\` | 装单个（不带 \`--apply\` 只干跑） |
+| \`ac install --all --apply\` | 全量安装 |
+| \`ac export --all\` | 只生成导入文件（\`~/.agent-collect/out/\`），不改配置 |
+| \`ac status\` | 清单 vs 本机对账 |
+| \`ac doctor\` | 环境自检（Node、cc-switch、DSH profile、密钥、体积） |
+| \`ac env\` | 看需要哪些密钥、当前从哪读到的 |
+| \`ac env --init\` | 生成 \`~/.agent-collect/.env\` 模板 |
+| \`ac readme\` | 重新生成本文件 |
+| \`ac add <路径 \\| owner/repo>\` | 生成新条目骨架 |
+
+把 \`node tools/ac/ac.mjs\` 简写成 \`ac\`：加个 PowerShell 别名或在仓库里 \`npm link\` 都行。
+
+## 密钥
+
+- 清单里只有 \`\${env:NAME}\`；真实值放 \`~/.agent-collect/.env\`（推荐，git 管不到）或系统环境变量。
+- 读取顺序：**系统环境变量 → \`~/.agent-collect/.env\` → 本机已有客户端配置**（最后一档是为了迁移时不用手抄）。
+- 初始化：\`ac env --init\` 生成模板，再填值；\`ac env\` 可以随时看哪个变量还没配。
+- \`~/.agent-collect/out/\` 里的深链和 \`mcp-servers.json\` **含真实密钥**，不要分享、不要提交。
+- cc-switch 会把 MCP 的 env 明文存进它自己的数据库和各客户端配置，这是它的既有行为；仓库这边只能保证不落盘。
+
+## 目录
+
+\`\`\`
+catalog/    一份 JSON = 一个可独立安装/卸载的工具
+vendor/     自研源码
+tools/ac/   安装器（零依赖）
+docs/       DESIGN.md 设计说明；ADDING.md 新增条目速查
+\`\`\`
+
+设计取舍、cc-switch 能力边界、迁移过程见 [docs/DESIGN.md](docs/DESIGN.md)。
+`;
 }
 
 export function writeReadme({ check = false } = {}) {

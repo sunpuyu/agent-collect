@@ -155,6 +155,7 @@ agent-collect/
 | `features` | | **3~5 条中文功能点**，动词开头 |
 | `upstream` | | 开源来源：`repo` / `ref` / `path` / `license` / `checked_at`；自研写 `null` |
 | `local` | | 自研代码位置（相对仓库根） |
+| `web` | | 非 Git 来源：`url` + 可选 `sha256`/`version`；三选一，且 `managed_by` 必须是 `manual` |
 | `managed_by` | ✅ | `cc-switch` / `agent-collect` / `manual` |
 | `install` | ✅ | 安装通道，见 §8 |
 | `requires` | | `bins` / `env` / `python` / `post_install` |
