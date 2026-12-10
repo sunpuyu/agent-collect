@@ -1,0 +1,35 @@
+{
+  "$schema": "./_schema.json",
+  "id": "dsh-free-search",
+  "kind": "plugin",
+  "host": "dsh",
+  "name": "DSH 免费搜索",
+  "summary": "给 DSH 换上免费的搜索后端：40 多个引擎免 key 可用，首选挂了自动换下一个。",
+  "features": [
+    "免 key 直接用 Bing / DuckDuckGo / AnySearch / SearXNG 等 40 多个引擎，付费引擎填 key 提额",
+    "首选引擎失败自动轮换下一个，搜索不会整个失败；支持按语言池并发的 Multi 搜索",
+    "网页设置页改引擎开关、回退顺序、语言池、API key 与四段系统提示词，聊天里 /free-search-engine 直接切换",
+    "顺带接管网页抓取，并注册 research / domain_search / platform_search / video_search 等工具"
+  ],
+  "upstream": {
+    "repo": "DDDMUC/dsh-free-search",
+    "url": "https://github.com/DDDMUC/dsh-free-search",
+    "ref": "master",
+    "path": "",
+    "license": "MIT",
+    "checked_at": "2026-12-10"
+  },
+  "managed_by": "agent-collect",
+  "install": {
+    "dsh": {
+      "package": "dsh-free-search",
+      "spec": "^1.0.5",
+      "bundles": true
+    }
+  },
+  "requires": {
+    "bins": ["node"]
+  },
+  "tags": ["search", "web"],
+  "notes": "cc-switch 只看得见 MCP / Skill / Prompt，DSH 插件是 Cordis bundle，它装不了 → 落到 agent-collect。从 npm 装，不 clone 仓库（仓库约 20MB）；要求 DSH 0.2.1-rc.2 ~ 0.3.x、Node ≥ 22。pnpm 11 有 24 小时发布冷却，刚发的版本会被静默跳过，以插件卡里「检查更新」报告的实际版本为准。装完即接管 web.searchProvider（provider id 固定为 ddg）和网页抓取；停用或卸载前必须先删掉 profiles/<profile>/cordis.patch.yml 里的 `- id: web` 那两行，否则搜索会一直报 provider `ddg` is not registered。"
+}
