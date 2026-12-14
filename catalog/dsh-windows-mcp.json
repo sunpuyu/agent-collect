@@ -1,0 +1,36 @@
+{
+  "$schema": "./_schema.json",
+  "id": "dsh-windows-mcp",
+  "kind": "plugin",
+  "host": "dsh",
+  "name": "DSH Windows MCP",
+  "summary": "让 DSH 看见屏幕并操作 Windows：截图、鼠标键盘、剪贴板、进程与注册表全接通。",
+  "features": [
+    "经 DSH 内置 MCP 客户端桥接 Windows-MCP，注册截图、快照、点击、输入等 18 个桌面工具",
+    "设置页一键安装 Windows-MCP 依赖并自动回写 bridge 行，依赖不阻塞 DSH 启动",
+    "Computer Use 开关默认关闭、按会话授权，关掉即刻从模型工具列表消失",
+    "附带 windows_mcp_doctor 诊断工具，桌面工具缺失时说明原因",
+    "默认排除 PowerShell / FileSystem / App，避免与 DSH 自带能力重复"
+  ],
+  "upstream": {
+    "repo": "helloHub1212/dsh-windows-mcp",
+    "url": "https://github.com/helloHub1212/dsh-windows-mcp",
+    "ref": "main",
+    "path": "",
+    "license": "MIT",
+    "checked_at": "2026-12-14"
+  },
+  "managed_by": "agent-collect",
+  "install": {
+    "dsh": {
+      "package": "dsh-windows-mcp",
+      "spec": "^0.2.22",
+      "bundles": true
+    }
+  },
+  "requires": {
+    "bins": ["node"]
+  },
+  "tags": ["desktop-automation", "computer-use", "windows", "mcp"],
+  "notes": "cc-switch 只看得见 MCP / Skill / Prompt，这是 DSH 的 Cordis bundle，它装不了 → 落到 agent-collect。从 npm 装、不 clone 仓库。要求 Windows 10/11、DSH Desktop 0.2.0-rc.2+（带内置 @deepseek-ai/dsh-mcp-client）、Node ≥ 22；uv 只给安装器用。装完 bridge 行默认 disabled，需在 Settings → Desktop 点 Download and install 装 Windows-MCP，再重启 DSH 一次；desktop profile 由 Electron 应用独占，CLI 拒绝操作。要真正看截图，模型需支持图片输入。"
+}
