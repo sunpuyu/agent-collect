@@ -14,6 +14,7 @@
 | 工具 | 类型 | 适用智能体 | 安装方式 | 来源 | 功能 |
 | --- | --- | --- | --- | --- | --- |
 | [Xing Video MCP](catalog/xing-video-mcp.json) | MCP | Claude Code / Codex | cc-switch 深链 | 自研 | 星火视频模型的通用 MCP 服务，任意支持 MCP 的客户端都能调文生视频。 |
+| [DSH-better-sidebar](catalog/dsh-better-sidebar.json) | 插件 · DSH | DSH | ac 直装 | [omdsh-dev/DSH-better-sidebar](https://github.com/omdsh-dev/DSH-better-sidebar) | 给 DSH 换上全能侧边栏工作台：文件与 Git 提交图、任务看板、侧边对话和底部终端一屏搞定。 |
 | [DSH Context](catalog/dsh-context.json) | 插件 · DSH | DSH | ac 直装 | [bowenliang123/dsh-context](https://github.com/bowenliang123/dsh-context) | 透视 DSH 的上下文组成与演进，看清 token 花在哪、窗口是怎么被撑满的。 |
 | [DSH 免费搜索](catalog/dsh-free-search.json) | 插件 · DSH | DSH | ac 直装 | [DDDMUC/dsh-free-search](https://github.com/DDDMUC/dsh-free-search) | 给 DSH 换上免费的搜索后端：40 多个引擎免 key 可用，首选挂了自动换下一个。 |
 | [Xing 视频工坊](catalog/dsh-xing-video.json) | 插件 · DSH | DSH | ac 直装 | 自研 | 在 DSH 里直接生成视频：聊天里的 5 个工具 + 独立 Web 面板 + 配套 skill。 |
@@ -72,6 +73,7 @@ node tools/ac/ac.mjs export --all               # 只生成导入文件，不改
 | id | 工具 | 安装方式 | 装到 |
 | --- | --- | --- | --- |
 | `xing-video-mcp` | Xing Video MCP | cc-switch 深链 | Claude Code / Codex |
+| `dsh-better-sidebar` | DSH-better-sidebar | ac 直装 | DSH |
 | `dsh-context` | DSH Context | ac 直装 | DSH |
 | `dsh-free-search` | DSH 免费搜索 | ac 直装 | DSH |
 | `dsh-xing-video` | Xing 视频工坊 | ac 直装 | DSH |
