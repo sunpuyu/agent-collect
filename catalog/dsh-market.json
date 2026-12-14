@@ -1,0 +1,36 @@
+{
+  "$schema": "./_schema.json",
+  "id": "dsh-market",
+  "kind": "plugin",
+  "host": "dsh",
+  "name": "DSH Market",
+  "summary": "DSH 应用内的可视化插件市场：浏览、搜索、一键装插件，还带安装前静态安全扫描。",
+  "features": [
+    "应用内逛市场、搜插件、一键安装并立即启用，不必手敲命令行",
+    "AI 搜索、AI 猜你喜欢，聊天里用 /find-plugin 直接找插件",
+    "安装前静态扫描插件是否读写文件、联网、执行命令，构建脚本默认不跑",
+    "主题一键切换，单个或全部插件一键更新，升级前自动备份",
+    "备份可存本地文件、WebDAV 或私有 Gist，收藏夹随时找回常用插件"
+  ],
+  "upstream": {
+    "repo": "dsh-market/dsh-market",
+    "url": "https://github.com/dsh-market/dsh-market",
+    "ref": "main",
+    "path": "",
+    "license": "MIT",
+    "checked_at": "2026-12-14"
+  },
+  "managed_by": "agent-collect",
+  "install": {
+    "dsh": {
+      "package": "dshmarket",
+      "spec": "^1.88.1",
+      "bundles": true
+    }
+  },
+  "requires": {
+    "bins": ["node"]
+  },
+  "tags": ["market", "plugins", "ui", "install"],
+  "notes": "cc-switch 只看得见 MCP / Skill / Prompt，DSH 插件是 Cordis bundle，它装不了 → 落到 agent-collect。从 npm 安装（包由该 GitHub 仓库发布），不 clone 仓库。npm 包名是 dshmarket（一个词，没有短横线），仓库名 dsh-market 不是包名。宿主版本门槛：需要 dsh web ≥ 0.1.0-rc.6 且 @deepseek-ai/dsh-settings 在 ^0.1.0-rc.7 ~ ^0.3.0-alpha.1 区间，宿主太旧时市场会自我禁用、入口不出现；桌面端内置的 dsh 可能比 npm 上的旧，先确认宿主版本。在装了 DSH Desktop 的机器上执行 dsh plugin --profile web add dshmarket 只会装进 profiles/web，不会出现在桌面端，桌面端请用应用内插件管理器安装。装完重启 DSH，或 Ctrl/Cmd+Shift+R 硬刷新；入口在「插件 → 插件市场」（dsh ≥ 0.2.1），更早版本在「设置 → 插件市场」。"
+}
