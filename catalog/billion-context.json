@@ -1,0 +1,34 @@
+{
+  "$schema": "./_schema.json",
+  "id": "billion-context",
+  "kind": "plugin",
+  "host": "claude",
+  "name": "billion-context",
+  "summary": "把超长会话的上下文压成分层摘要，100K 窗口也能一个会话连跑数天。",
+  "features": [
+    "由模型判断何时压缩，把历史对话增量改写成分层摘要",
+    "在小上下文窗口里支撑十亿级 token 的单会话长跑，省约 5 倍 token",
+    "兼容 Claude Code / Codex / OpenCode / DSH / pi 等二十多个宿主",
+    "提供原生插件、bili 启动器、改 baseURL 三种接入方式",
+    "内置 /acp 缓存体检与压缩归因，方便排查 token 消耗"
+  ],
+  "upstream": {
+    "repo": "ranxianglei/billion-context",
+    "url": "https://github.com/ranxianglei/billion-context",
+    "ref": "master",
+    "path": "",
+    "license": "MIT",
+    "checked_at": "2026-12-14"
+  },
+  "managed_by": "manual",
+  "install": {
+    "manual": [
+      "npm install -g billion-context",
+      "bili plugin install claude（其他宿主把 claude 换成 codex / opencode / dsh / pi 等）",
+      "重启对应客户端生效"
+    ]
+  },
+  "requires": { "bins": ["node", "npm"] },
+  "tags": ["context-compression", "long-context", "token-saving", "proxy"],
+  "notes": "npm 全局 CLI + baseURL 代理插件：安装要跑 npm 和 bili 命令，写入的是各宿主的 settings/config 并管理代理进程，cc-switch 只能管 MCP / Skill / Prompt / Provider，装不了 npm 包也管不了代理，故走 manual。Claude Code 也可走插件市场：/plugin marketplace add ranxianglei/billion-context。各宿主姿势不同，codex 仅注册 MCP 工具面，压缩需先 bili start。"
+}
