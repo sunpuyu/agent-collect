@@ -1,0 +1,33 @@
+{
+  "$schema": "./_schema.json",
+  "id": "grilling",
+  "kind": "skill",
+  "host": "any",
+  "name": "grilling",
+  "summary": "用设计树逐轮拷问方案：自己查事实，只让你做决策，直到没有隐含假设。",
+  "features": [
+    "把方案拆成设计树，按轮次只问「当前能问」的问题",
+    "需要的事实自己派子代理去查，不拿能查到的问题烦你",
+    "frontier 清空才算结束，未经你确认不动手实现"
+  ],
+  "upstream": {
+    "repo": "mattpocock/skills",
+    "url": "https://github.com/mattpocock/skills",
+    "ref": "main",
+    "path": "skills/productivity/grilling",
+    "license": "MIT",
+    "checked_at": "2026-12-14"
+  },
+  "managed_by": "cc-switch",
+  "install": {
+    "cc_switch": {
+      "resource": "skill",
+      "repo": "mattpocock/skills",
+      "directory": "",
+      "branch": "main"
+    }
+  },
+  "skills": ["grilling"],
+  "tags": ["planning", "interview", "design"],
+  "notes": "grill-me 与 grill-with-docs 的实际实现，也可单独使用（触发词含 grill）。追问阶段只读不写，不会改代码。"
+}

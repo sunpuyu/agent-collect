@@ -1,0 +1,33 @@
+{
+  "$schema": "./_schema.json",
+  "id": "domain-modeling",
+  "kind": "skill",
+  "host": "any",
+  "name": "domain-modeling",
+  "summary": "边设计边打磨领域模型：挑战术语，写下 GLOSSARY.md 与 ADR。",
+  "features": [
+    "用术语表反向检查，挑战含糊或前后不一致的命名",
+    "把敲定的决策即时写成 ADR，避免理由丢失",
+    "按需创建 GLOSSARY.md 与 docs/adr/，多上下文用 GLOSSARY-MAP.md 分流"
+  ],
+  "upstream": {
+    "repo": "mattpocock/skills",
+    "url": "https://github.com/mattpocock/skills",
+    "ref": "main",
+    "path": "skills/engineering/domain-modeling",
+    "license": "MIT",
+    "checked_at": "2026-12-14"
+  },
+  "managed_by": "cc-switch",
+  "install": {
+    "cc_switch": {
+      "resource": "skill",
+      "repo": "mattpocock/skills",
+      "directory": "",
+      "branch": "main"
+    }
+  },
+  "skills": ["domain-modeling"],
+  "tags": ["ddd", "adr", "glossary"],
+  "notes": "被 grill-with-docs 调用，也可单独用于讨论代码术语、写 GLOSSARY.md 或 ADR。会在项目里新建文档文件，提交前看一眼内容。"
+}

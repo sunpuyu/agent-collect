@@ -1,0 +1,33 @@
+{
+  "$schema": "./_schema.json",
+  "id": "grill-with-docs",
+  "kind": "skill",
+  "host": "any",
+  "name": "grill-with-docs",
+  "summary": "边追问边落文档：把方案问透，并同步产出 ADR 与术语表。",
+  "features": [
+    "用设计树逐轮追问，把方案的每个决策逼到明确",
+    "追问过程中同步写 ADR，把关键决策和理由记下来",
+    "按需维护 GLOSSARY.md，统一项目里的术语和边界"
+  ],
+  "upstream": {
+    "repo": "mattpocock/skills",
+    "url": "https://github.com/mattpocock/skills",
+    "ref": "main",
+    "path": "skills/engineering/grill-with-docs",
+    "license": "MIT",
+    "checked_at": "2026-12-14"
+  },
+  "managed_by": "cc-switch",
+  "install": {
+    "cc_switch": {
+      "resource": "skill",
+      "repo": "mattpocock/skills",
+      "directory": "",
+      "branch": "main"
+    }
+  },
+  "skills": ["grill-with-docs"],
+  "tags": ["planning", "adr", "glossary"],
+  "notes": "入口 skill：SKILL.md 正文是「调用 grilling 和 domain-modeling」，缺任一个都不可用，三个要一起装。会在当前项目里创建 docs/adr/ 与 GLOSSARY.md，按需懒创建、不会覆盖已有内容。上游标了 disable-model-invocation，只能显式调用。"
+}

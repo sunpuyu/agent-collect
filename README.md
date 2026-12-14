@@ -22,6 +22,10 @@
 | [Understand Anything](catalog/understand-anything.json) | 插件 · Claude Code | Claude Code | 手动命令 | [Egonex-AI/Understand-Anything](https://github.com/Egonex-AI/Understand-Anything) | 多智能体扫一遍代码库，生成可交互的知识图谱，用来快速读懂陌生项目。 |
 | [Anthropic 官方文档技能包](catalog/anthropic-docs-skills.json) | Skill | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） | cc-switch 仓库 | [anthropics/skills](https://github.com/anthropics/skills)（`skills`） | Word / PDF / PPT / Excel 四类文档的读取、生成与校验，Anthropic 官方维护。 |
 | [Diagram Design](catalog/diagram-design.json) | Skill | Codex / DSH | cc-switch 仓库 | [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design)（`skills/diagram-design`） | 把架构、流程、数据模型等 54 类图做成自包含 HTML/SVG，带品牌化视觉规范。 |
+| [domain-modeling](catalog/domain-modeling.json) | Skill | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） | cc-switch 仓库 | [mattpocock/skills](https://github.com/mattpocock/skills)（`skills/engineering/domain-modeling`） | 边设计边打磨领域模型：挑战术语，写下 GLOSSARY.md 与 ADR。 |
+| [grill-me](catalog/grill-me.json) | Skill | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） | cc-switch 仓库 | [mattpocock/skills](https://github.com/mattpocock/skills)（`skills/productivity/grill-me`） | 连环追问，把计划或设计里的每个决策逼到明确，直到双方达成共识。 |
+| [grill-with-docs](catalog/grill-with-docs.json) | Skill | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） | cc-switch 仓库 | [mattpocock/skills](https://github.com/mattpocock/skills)（`skills/engineering/grill-with-docs`） | 边追问边落文档：把方案问透，并同步产出 ADR 与术语表。 |
+| [grilling](catalog/grilling.json) | Skill | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） | cc-switch 仓库 | [mattpocock/skills](https://github.com/mattpocock/skills)（`skills/productivity/grilling`） | 用设计树逐轮拷问方案：自己查事实，只让你做决策，直到没有隐含假设。 |
 | [PPT Master](catalog/ppt-master.json) | Skill | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） | cc-switch 仓库 | [hugohe3/ppt-master](https://github.com/hugohe3/ppt-master)（`skills/ppt-master`） | 把文档、网页、PDF 转成能在 PowerPoint 里继续编辑的原生 PPTX。 |
 
 三点说明：
@@ -82,6 +86,10 @@ node tools/ac/ac.mjs export --all               # 只生成导入文件，不改
 | `understand-anything` | Understand Anything | 手动命令 | Claude Code |
 | `anthropic-docs-skills` | Anthropic 官方文档技能包 | cc-switch 仓库 | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） |
 | `diagram-design` | Diagram Design | cc-switch 仓库 | Codex / DSH |
+| `domain-modeling` | domain-modeling | cc-switch 仓库 | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） |
+| `grill-me` | grill-me | cc-switch 仓库 | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） |
+| `grill-with-docs` | grill-with-docs | cc-switch 仓库 | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） |
+| `grilling` | grilling | cc-switch 仓库 | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） |
 | `ppt-master` | PPT Master | cc-switch 仓库 | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） |
 
 ## 新增一个工具
