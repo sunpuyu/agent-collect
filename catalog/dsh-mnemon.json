@@ -1,0 +1,36 @@
+{
+  "$schema": "./_schema.json",
+  "id": "dsh-mnemon",
+  "kind": "plugin",
+  "host": "dsh",
+  "name": "DSH Mnemon",
+  "summary": "给 DSH 装上分层记忆与可组合上下文：偏好常驻，长文档按需检索，技能还能自进化。",
+  "features": [
+    "分层记忆：偏好与工作事实常驻上下文，项目文档和长期证据按需检索",
+    "每轮回复下的记忆栏展示本轮读写了哪些记忆，一键打开记忆系统编辑",
+    "脑形图标把对话里的事实交给后台 Agent 去重、提炼并归档到记忆空间",
+    "统一管理 DSH 技能：版本、自进化、测试回测，并接入 skills.sh / GitHub 市场",
+    "记忆默认本地存储，也可接 mem0 / Honcho / Supermemory / OpenViking 等 8 个 Provider"
+  ],
+  "upstream": {
+    "repo": "omdsh-dev/dsh-mnemon",
+    "url": "https://github.com/omdsh-dev/dsh-mnemon",
+    "ref": "main",
+    "path": "",
+    "license": "MIT",
+    "checked_at": "2026-12-14"
+  },
+  "managed_by": "agent-collect",
+  "install": {
+    "dsh": {
+      "package": "dsh-mnemon",
+      "spec": "^0.5.68",
+      "bundles": true
+    }
+  },
+  "requires": {
+    "bins": ["node"]
+  },
+  "tags": ["memory", "context", "skills", "dsh-plugin"],
+  "notes": "cc-switch 只看得到 MCP / Skill / Prompt，这是 DSH 的 Cordis bundle，它装不了 → 落到 agent-collect。从 npm 装、不 clone 仓库。DSH 会自动加载包内 cordis.patch.yml，不要再把 insert 块复制进 profile，重复的 Mnemon 条目会导致设置无法保存。要求 Node ≥ 20（README 推荐 22.19+；DSH 0.2.2-rc.1 要求 Node ≥ 24.9），DSH 0.2.0-rc.2 ~ 0.3.x。用记忆空间可另装 @mnemon-dev/mnemon CLI；技能自进化默认关闭。"
+}
