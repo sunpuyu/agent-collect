@@ -76,20 +76,22 @@ export function detectHosts() {
   return out;
 }
 
-/** cc-switch 安装位置：优先 exe，其次 PATH 上的命令。 */
-export function findCcSwitch() {
+/** magpie 安装位置：优先 PATH 上的命令（magpie.com / magpie），其次已知安装目录。 */
+export function findMagpie() {
+  const fromPath = findBin('magpie');
+  if (fromPath) return fromPath;
   const candidates = [];
   if (isWindows) {
     if (process.env.LOCALAPPDATA) {
-      candidates.push(path.join(process.env.LOCALAPPDATA, 'Programs', 'CC Switch', 'cc-switch.exe'));
-    }
-    if (process.env.PROGRAMFILES) {
-      candidates.push(path.join(process.env.PROGRAMFILES, 'CC Switch', 'cc-switch.exe'));
+      candidates.push(
+        path.join(process.env.LOCALAPPDATA, 'Programs', 'magpie', 'magpie.com'),
+        path.join(process.env.LOCALAPPDATA, 'Programs', 'magpie', 'magpie.exe'),
+      );
     }
   } else if (process.platform === 'darwin') {
-    candidates.push('/Applications/CC Switch.app');
+    candidates.push('/Applications/magpie.app/Contents/MacOS/magpie', '/usr/local/bin/magpie');
   } else {
-    candidates.push('/usr/bin/cc-switch', '/opt/CC Switch/cc-switch');
+    candidates.push('/usr/bin/magpie', '/usr/local/bin/magpie', path.join(home, '.local', 'bin', 'magpie'));
   }
   for (const p of candidates) {
     if (fs.existsSync(p)) return p;
@@ -97,16 +99,23 @@ export function findCcSwitch() {
   return null;
 }
 
-export function ccSwitchConfigDir() {
-  return path.join(home, '.cc-switch');
+/** magpie 配置目录：MAGPIE_CONFIG_DIR > XDG_CONFIG_HOME/magpie > ~/.config/magpie。 */
+export function magpieConfigDir() {
+  if (process.env.MAGPIE_CONFIG_DIR) return process.env.MAGPIE_CONFIG_DIR;
+  const xdg = process.env.XDG_CONFIG_HOME;
+  return path.join(xdg || path.join(home, '.config'), 'magpie');
 }
 
-/** 读 ~/.cc-switch/settings.json 里的版本号（cc-switch 自己记的）。 */
-export function ccSwitchVersion() {
+export function magpieLibraryPath() {
+  return path.join(magpieConfigDir(), 'library.json');
+}
+
+/** 读 magpie gateway.json 里记录的版本号（运行实例写的）。 */
+export function magpieVersion() {
   try {
-    const raw = fs.readFileSync(path.join(ccSwitchConfigDir(), 'settings.json'), 'utf8');
-    const settings = JSON.parse(raw);
-    return settings.whatsNewSeenVersion || null;
+    const raw = fs.readFileSync(path.join(magpieConfigDir(), 'gateway.json'), 'utf8');
+    const gateway = JSON.parse(raw);
+    return gateway.version || null;
   } catch {
     return null;
   }
@@ -118,7 +127,7 @@ export function rel(abs) {
 
 /** 在 PATH 里找可执行文件（不 spawn，避免管道限制）。 */
 export function findBin(name) {
-  const exts = isWindows ? (process.env.PATHEXT || '.EXE;.CMD;.BAT').split(';') : [''];
+  const exts = isWindows ? (process.env.PATHEXT || '.COM;.EXE;.CMD;.BAT').split(';') : [''];
   const dirs = (process.env.PATH || '').split(path.delimiter).filter(Boolean);
   for (const dir of dirs) {
     for (const ext of exts) {

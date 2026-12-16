@@ -20,15 +20,12 @@
     "license": "MIT",
     "checked_at": "2026-12-14"
   },
-  "managed_by": "manual",
+  "managed_by": "magpie",
+  "apps": ["claude", "codex", "opencode", "dsh", "pi"],
   "install": {
-    "manual": [
-      "npm install -g billion-context",
-      "bili plugin install claude（其他宿主把 claude 换成 codex / opencode / dsh / pi 等）",
-      "重启对应客户端生效"
-    ]
+    "magpie": { "resource": "billion-context" }
   },
   "requires": { "bins": ["node", "npm"] },
   "tags": ["context-compression", "long-context", "token-saving", "proxy"],
-  "notes": "npm 全局 CLI + baseURL 代理插件：安装要跑 npm 和 bili 命令，写入的是各宿主的 settings/config 并管理代理进程，cc-switch 只能管 MCP / Skill / Prompt / Provider，装不了 npm 包也管不了代理，故走 manual。Claude Code 也可走插件市场：/plugin marketplace add ranxianglei/billion-context。各宿主姿势不同，codex 仅注册 MCP 工具面，压缩需先 bili start。"
+  "notes": "magpie 在 Library › billion-context 标签页统一管理：先在 Agents 页给目标 agent 选一个 magpie 模型，再开启 billion-context，magpie 会代跑安装器并把 provider 指向 bili 路由，关闭时还原，开启后重启 agent。也可手动 npm install -g billion-context + bili plugin install <agent>（claude/codex/opencode/dsh/pi）。各宿主姿势不同，codex 仅注册 MCP 工具面，压缩需先 bili start。"
 }

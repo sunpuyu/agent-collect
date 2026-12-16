@@ -13,19 +13,22 @@ import {
   loadCatalog,
   validateCatalog,
   selectEntries,
-  resolveVars,
   envSourceOf,
   lookupEnv,
 } from './lib/catalog.mjs';
 import {
-  mcpLink,
-  skillLink,
-  serverSpec,
+  magpieServerSpec,
+  serverEnvVars,
+  mcpAddCommandString,
+  runMagpieMcpAdd,
+  skillGuiSteps,
+  magpiePluginSteps,
   findExistingServer,
-  ccSwitchStatus,
-  openLink,
+  libraryMcpNames,
+  librarySkillNames,
+  magpieStatus,
   writeArtifacts,
-} from './lib/ccswitch.mjs';
+} from './lib/magpie.mjs';
 import {
   applyPluginInstall,
   planPluginInstall,
@@ -129,6 +132,7 @@ function buildPlan(entries) {
   const plan = {
     mcp: [],
     skills: [],
+    gui: [],
     dsh: [],
     manual: [],
     missingEnv: [],
@@ -155,33 +159,48 @@ function buildPlan(entries) {
       continue;
     }
 
+    // magpie 库页 GUI 管理的插件（billion-context 等）：无 CLI，只输出步骤
+    if (e.managed_by === 'magpie' && e.kind === 'plugin') {
+      plan.gui.push({ entry: e, steps: magpiePluginSteps(e) });
+      continue;
+    }
+
     if (e.kind === 'mcp') {
-      for (const m of JSON.stringify(e.server).matchAll(/\$\{env:([A-Za-z0-9_]+)\}/g)) {
-        if (!plan.envUsed.includes(m[1])) plan.envUsed.push(m[1]);
-      }
-      const missing = [];
-      const resolved = resolveVars(e.server, missing);
+      const spec = magpieServerSpec(e);
+      const envVars = serverEnvVars(e);
+      for (const name of envVars) if (!plan.envUsed.includes(name)) plan.envUsed.push(name);
+      // 透传模式下密钥不进命令参数；这里只提醒「环境里找不到该变量」，不阻断安装
+      const missing = envVars.filter((n) => !lookupEnv(n));
       for (const name of missing) if (!plan.missingEnv.includes(name)) plan.missingEnv.push(name);
-      const server = serverSpec(e, resolved);
-      const existing = findExistingServer(resolved.name, path.join(dshProfileDir(), 'cordis.patch.yml'));
-      if (existing.length) {
+      const existing = findExistingServer(spec.name, path.join(dshProfileDir(), 'cordis.patch.yml'));
+      const inLibrary = libraryMcpNames().includes(spec.name);
+      if (existing.length || inLibrary) {
+        const where = [...existing, ...(inLibrary ? ['magpie 库'] : [])].join(' / ');
         plan.warnings.push(
-          `${e.id}: 客户端里已有同名 MCP（${existing.join(' / ')}），cc-switch 只会合并开关、不会更新路径。要换配置请先在 cc-switch 里删掉重建。`,
+          `${e.id}: 已有同名 MCP（${where}），ac 会调 magpie library mcp add 更新它（env 以 \${NAME} 引用写入，不含明文密钥）。`,
         );
       }
-      plan.mcp.push({ entry: e, name: resolved.name, server, apps: e.apps || [], missing });
+      plan.mcp.push({
+        entry: e,
+        name: spec.name,
+        spec,
+        apps: e.apps || [],
+        missing,
+        command: mcpAddCommandString(spec, e.apps || []),
+      });
       continue;
     }
 
     if (e.kind === 'skill') {
-      const cs = e.install?.cc_switch || {};
+      const mg = e.install?.magpie || {};
       plan.skills.push({
         entry: e,
-        repo: cs.repo || e.upstream?.repo,
-        directory: cs.directory || e.upstream?.path || '',
-        branch: cs.branch || e.upstream?.ref || 'main',
-        preset: Boolean(cs.preset),
+        repo: mg.repo || e.upstream?.repo,
+        directory: mg.directory || e.upstream?.path || '',
+        branch: mg.branch || e.upstream?.ref || 'main',
+        local: mg.local || '',
         skills: e.skills || (e.upstream?.path ? [path.basename(e.upstream.path)] : []),
+        steps: skillGuiSteps(e),
       });
       continue;
     }
@@ -195,11 +214,15 @@ function buildPlan(entries) {
 function planLines(plan) {
   const lines = [];
   for (const m of plan.mcp) {
-    lines.push(`[cc-switch] ${m.entry.id.padEnd(24)} MCP → ${m.apps.join(', ')}`);
+    lines.push(`[magpie]    ${m.entry.id.padEnd(24)} MCP → ${m.apps.join(', ') || '(未指定 agent)'}`);
   }
   for (const s of plan.skills) {
     const what = s.skills.length ? s.skills.join('、') : '（仓库内全部）';
-    lines.push(`[cc-switch] ${s.entry.id.padEnd(24)} 仓库 ${s.repo} → 装 ${what}`);
+    const src = s.local ? `本地 ${s.local}` : `仓库 ${s.repo}`;
+    lines.push(`[magpie]    ${s.entry.id.padEnd(24)} ${src} → 装 ${what}（GUI）`);
+  }
+  for (const g of plan.gui) {
+    lines.push(`[magpie]    ${g.entry.id.padEnd(24)} 库页 GUI 管理（${g.entry.install?.magpie?.resource || g.entry.id}）`);
   }
   for (const d of plan.dsh) {
     const changes = d.preview.changes.length ? d.preview.changes.join('；') : '已是目标状态，无需改动';
@@ -211,28 +234,10 @@ function planLines(plan) {
   return lines;
 }
 
-function collectLinks(plan) {
-  const links = [];
-  if (plan.mcp.length) {
-    const servers = {};
-    for (const m of plan.mcp) servers[m.name] = m.server;
-    const apps = [...new Set(plan.mcp.flatMap((m) => m.apps))];
-    links.push(mcpLink(servers, apps.length ? apps : ['claude', 'codex']));
-  }
-  const byRepo = new Map();
-  for (const s of plan.skills) {
-    if (s.preset) continue;
-    const key = `${s.repo}|${s.directory}|${s.branch}`;
-    if (!byRepo.has(key)) byRepo.set(key, skillLink(s));
-  }
-  links.push(...byRepo.values());
-  return links;
-}
-
 function printPlan(plan) {
   if (plan.missingEnv.length) {
-    console.error(bad(`缺少环境变量：${plan.missingEnv.join('、')}`));
-    console.error('    写进 ~/.agent-collect/.env 或设成系统环境变量，再重跑。');
+    console.log(warn(`以下环境变量未在系统环境 / .env 中找到：${plan.missingEnv.join('、')}`));
+    console.log('    magpie 以 ${NAME} 引用透传，agent 运行时需能读到它们；请设成系统环境变量。');
   }
   for (const w of plan.warnings) console.log(warn(w));
   const lines = planLines(plan);
@@ -242,20 +247,9 @@ function printPlan(plan) {
   }
   console.log('将处理以下条目：\n');
   for (const l of lines) console.log('  ' + l);
-}
-
-/** 深链文件里是 base64 的完整 server 配置（含密钥），唤起成功就没必要留着。 */
-function cleanupDeepLinks() {
-  let removed = 0;
-  for (const name of ['deeplinks.txt', 'deeplinks.html']) {
-    try {
-      fs.unlinkSync(path.join(outDir, name));
-      removed++;
-    } catch {
-      /* 本来就没有 */
-    }
+  for (const m of plan.mcp) {
+    console.log(`\n  ${m.entry.id} 将执行：${m.command}`);
   }
-  return removed;
 }
 
 /** out/ 里的副本是安装产物，提醒但不阻断。 */
@@ -282,7 +276,6 @@ function cmdPlan(args) {
   const plan = buildPlan(selected);
   printPlan(plan);
   if (flag(args, 'json')) console.log(JSON.stringify(plan, null, 2));
-  if (plan.missingEnv.length) process.exitCode = 1;
 }
 
 function cmdInstall(args) {
@@ -306,39 +299,40 @@ function cmdInstall(args) {
   }
 
   if (!flag(args, 'apply')) {
-    console.log(`\n这是干跑。确认无误后加 --apply 执行（会写 DSH profile、生成导入文件并唤起 cc-switch）。`);
+    console.log(`\n这是干跑。确认无误后加 --apply 执行（会写 DSH profile、调 magpie CLI 装 MCP、生成导入文件）。`);
     return;
   }
   if (plan.missingEnv.length) {
-    console.error(bad('缺少环境变量，已中止，什么都没改。'));
-    process.exitCode = 1;
-    return;
+    console.log(warn(`环境变量 ${plan.missingEnv.join('、')} 未在系统环境 / .env 中找到；magpie 以 \${NAME} 引用透传，请确保 agent 运行时能读到它们。`));
   }
 
-  // 1) cc-switch 托管的：先把导入文件落盘，再决定是否唤起
-  const links = collectLinks(plan);
+  // 1) 落盘导入文件（MCP 配置里 env 是 ${NAME} 引用，不含明文密钥；Skill 是 GUI 步骤清单）
   const servers = {};
-  for (const m of plan.mcp) servers[m.name] = m.server;
+  for (const m of plan.mcp) {
+    servers[m.name] = m.spec.transport === 'stdio'
+      ? { command: m.spec.command, args: m.spec.args, ...(m.spec.env ? { env: m.spec.env } : {}) }
+      : { url: m.spec.url, ...(m.spec.headers ? { headers: m.spec.headers } : {}) };
+  }
   const skillRepos = plan.skills.map((s) => ({
     repo: s.repo,
     directory: s.directory,
     branch: s.branch,
+    local: s.local,
     skills: s.skills,
-    preset: s.preset,
+    agents: (s.entry.apps || []).join(', '),
   }));
   const artifacts = writeArtifacts({
     servers,
     apps: [...new Set(plan.mcp.flatMap((m) => m.apps))],
     skillRepos,
     manual: plan.manual.map((m) => ({ id: m.entry.id, name: m.entry.name, commands: m.commands })),
-    links,
   });
   if (artifacts.length) {
     console.log(ok(`导入文件已生成：${artifacts.length} 个，在 ~/.agent-collect/out/`));
   }
 
   // 2) DSH 插件：ac 自己写
-  let dshFailed = 0;
+  let failed = 0;
   for (const d of plan.dsh) {
     try {
       const res = applyPluginInstall(d.entry, { runDeps: !flag(args, 'no-deps') });
@@ -351,7 +345,7 @@ function cmdInstall(args) {
           console.log(info(`${d.entry.id}：已跳过依赖安装（--no-deps），稍后在该 profile 目录跑一次 pnpm install`));
         } else if (res.pnpm && res.pnpm.code !== 0) {
           console.log(warn(`${d.entry.id}：pnpm install 退出码 ${res.pnpm.code}，可能需要手动在 profile 目录跑一次`));
-          dshFailed++;
+          failed++;
         }
       }
       recordInstall(d.entry.id, {
@@ -362,37 +356,41 @@ function cmdInstall(args) {
       });
     } catch (err) {
       console.log(bad(`${d.entry.id}：${err.message}`));
-      dshFailed++;
+      failed++;
     }
   }
 
-  // 3) 唤起 cc-switch（除非 --no-open 或没装）
-  const cs = ccSwitchStatus();
-  if (plan.mcp.length || plan.skills.length) {
-    const shouldOpen = cs.installed && !flag(args, 'no-open');
-    if (!cs.installed) {
-      console.log(warn('没找到 cc-switch：请手动把 ~/.agent-collect/out/mcp-servers.json 粘进任意客户端'));
-      console.log(warn('这两个文件里有明文密钥（mcp-servers.json / deeplinks.*），用完记得删'));
-    } else if (!shouldOpen) {
-      console.log(info('已跳过唤起（--no-open）。打开 ~/.agent-collect/out/deeplinks.html 可手动点。'));
-      console.log(warn('深链文件里是明文密钥的 base64，点完就删掉'));
+  // 3) MCP：ac 直接调 magpie CLI 写入（密钥以 ${NAME} 引用透传，不进命令参数）
+  if (plan.mcp.length) {
+    const mg = magpieStatus();
+    if (!mg.installed) {
+      console.log(warn('没找到 magpie：请手动把 ~/.agent-collect/out/mcp-servers.json 粘进客户端，或装好 magpie 后重跑'));
+      failed += plan.mcp.length;
     } else {
-      for (const link of links) openLink(link);
-      console.log(ok(`已唤起 cc-switch ${links.length} 次，请逐个确认导入`));
-      const removed = cleanupDeepLinks();
-      if (removed) console.log(info(`已删除 ${removed} 个含密钥的深链文件（out/deeplinks.txt / .html）`));
-      if (plan.mcp.length) {
-        console.log(info('MCP 导入后检查 DSH 列是否已打开（apps 里带 dsh 时会自动开）'));
+      for (const m of plan.mcp) {
+        const res = runMagpieMcpAdd(m.spec, m.apps);
+        if (res.ok) {
+          console.log(ok(`${m.entry.id}：已经 magpie library mcp add 写入（${m.apps.join(', ') || '默认 agent'}）`));
+          recordInstall(m.entry.id, { mode: 'magpie', apps: m.apps, repo: repoRoot });
+        } else {
+          console.log(bad(`${m.entry.id}：magpie 安装失败 — ${res.error}`));
+          failed++;
+        }
       }
-      if (plan.skills.length) {
-        console.log(info('Skill 深链只添加仓库，还要在 Skills → 发现 里勾选安装；清单见 ~/.agent-collect/out/skills.md'));
-      }
+      console.log(info('密钥以 ${NAME} 引用写入，agent 运行时从系统环境解析；请确保对应环境变量已设置。重启 agent 生效。'));
     }
-    // 只有真的点开过才记为已装，避免 status 撒谎
-    if (shouldOpen) {
-      for (const m of plan.mcp) recordInstall(m.entry.id, { mode: 'cc-switch', apps: m.apps, repo: repoRoot });
-      for (const s of plan.skills) recordInstall(s.entry.id, { mode: 'cc-switch', repo: s.repo });
-    }
+  }
+
+  // 4) Skill：magpie 无 CLI add，输出 GUI 步骤（清单见 out/skills.md）
+  for (const s of plan.skills) {
+    console.log(info(`${s.entry.id}：Skill 需在 magpie GUI 添加 —`));
+    for (const step of s.steps) console.log(`    · ${step}`);
+  }
+
+  // 5) magpie 库页 GUI 管理的插件（billion-context 等）
+  for (const g of plan.gui) {
+    console.log(info(`${g.entry.id}：在 magpie 库页开启 —`));
+    for (const step of g.steps) console.log(`    · ${step}`);
   }
 
   if (plan.manual.length) {
@@ -403,7 +401,7 @@ function cmdInstall(args) {
     }
   }
 
-  if (dshFailed) process.exitCode = 1;
+  if (failed) process.exitCode = 1;
 }
 
 // ---------------------------------------------------------------- export
@@ -422,9 +420,12 @@ function cmdExport(args) {
     return;
   }
   const plan = buildPlan(selected);
-  const links = collectLinks(plan);
   const servers = {};
-  for (const m of plan.mcp) servers[m.name] = m.server;
+  for (const m of plan.mcp) {
+    servers[m.name] = m.spec.transport === 'stdio'
+      ? { command: m.spec.command, args: m.spec.args, ...(m.spec.env ? { env: m.spec.env } : {}) }
+      : { url: m.spec.url, ...(m.spec.headers ? { headers: m.spec.headers } : {}) };
+  }
   const written = writeArtifacts({
     servers,
     apps: [...new Set(plan.mcp.flatMap((m) => m.apps))],
@@ -432,17 +433,16 @@ function cmdExport(args) {
       repo: s.repo,
       directory: s.directory,
       branch: s.branch,
+      local: s.local,
       skills: s.skills,
-      preset: s.preset,
+      agents: (s.entry.apps || []).join(', '),
     })),
     manual: plan.manual.map((m) => ({ id: m.entry.id, name: m.entry.name, commands: m.commands })),
-    links,
   });
   for (const f of written) console.log(ok(f));
   warnOutSecrets();
   if (plan.missingEnv.length) {
-    console.log(warn(`缺少环境变量：${plan.missingEnv.join('、')}（生成的 MCP 配置里对应值为空）`));
-    process.exitCode = 1;
+    console.log(warn(`环境变量 ${plan.missingEnv.join('、')} 未找到；MCP 配置里以 \${NAME} 引用写入，agent 运行时需能读到`));
   }
 }
 
@@ -457,6 +457,8 @@ function installedMap(entries) {
     bundles = [];
   }
   const state = readState();
+  const libMcp = libraryMcpNames();
+  const libSkills = librarySkillNames();
   for (const e of entries) {
     let installed = false;
     const evidence = [];
@@ -472,15 +474,21 @@ function installedMap(entries) {
         installed = true;
         evidence.push(...hits);
       }
+      if (libMcp.includes(e.server.name)) {
+        installed = true;
+        evidence.push('magpie 库');
+      }
     }
     if (e.kind === 'skill') {
       const names = e.skills || [];
       const roots = [
         path.join(dshHome(), 'skills'),
         path.join(process.env.USERPROFILE || process.env.HOME || '', '.dsh', 'skills'),
-        path.join(process.env.USERPROFILE || process.env.HOME || '', '.cc-switch', 'skills'),
+        path.join(process.env.USERPROFILE || process.env.HOME || '', '.agents', 'skills'),
       ];
-      const found = names.filter((n) => roots.some((r) => fs.existsSync(path.join(r, n))));
+      const found = names.filter(
+        (n) => roots.some((r) => fs.existsSync(path.join(r, n))) || libSkills.includes(n),
+      );
       if (found.length) {
         installed = true;
         evidence.push(`skills: ${found.join(',')}`);
@@ -713,9 +721,9 @@ function cmdAdd(args) {
 function cmdHelp() {
   console.log(`ac — agent-collect 安装器
 
-  ${ALIAS} list [--kind mcp|skill|plugin] [--managed cc-switch|agent-collect|manual] [--installed] [--json]
+  ${ALIAS} list [--kind mcp|skill|plugin] [--managed magpie|agent-collect|manual] [--installed] [--json]
   ${ALIAS} plan <id...> | --all              干跑，看会做什么
-  ${ALIAS} install <id...> | --all [--apply] [--no-open] [--no-deps]
+  ${ALIAS} install <id...> | --all [--apply] [--no-deps]
   ${ALIAS} export <id...> | --all            只生成导入文件，不执行任何写入
   ${ALIAS} status                            清单 vs 本机对账
   ${ALIAS} verify                            校验 catalog / README / vendor 是否同步（提交前必跑）
@@ -726,9 +734,9 @@ function cmdHelp() {
   ${ALIAS} add <路径|owner/repo> [--kind]     生成新条目骨架
 
 约定：
-  · 默认干跑，只有 install --apply 才会写文件 / 唤起 cc-switch
-  · cc-switch 负责 MCP 与 Skill；DSH 插件由 ac 直接写 profile
-  · 密钥只从环境变量或 ~/.agent-collect/.env 读取，不进仓库
+  · 默认干跑，只有 install --apply 才会写文件 / 调 magpie CLI 装 MCP
+  · magpie 负责 MCP（CLI 直装）与 Skill / 库页插件（GUI 步骤）；DSH 插件由 ac 直接写 profile
+  · 密钥以 \${env:NAME} 引用写入，值放 ~/.agent-collect/.env 或系统环境变量，不进仓库、不进命令参数
 `);
 }
 

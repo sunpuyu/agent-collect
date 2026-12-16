@@ -32,5 +32,5 @@
     "bins": ["node"]
   },
   "tags": ["desktop-automation", "computer-use", "windows", "mcp"],
-  "notes": "cc-switch 只看得见 MCP / Skill / Prompt，这是 DSH 的 Cordis bundle，它装不了 → 落到 agent-collect。从 npm 装、不 clone 仓库。要求 Windows 10/11、DSH Desktop 0.2.0-rc.2+（带内置 @deepseek-ai/dsh-mcp-client）、Node ≥ 22；uv 只给安装器用。装完 bridge 行默认 disabled，需在 Settings → Desktop 点 Download and install 装 Windows-MCP，再重启 DSH 一次；desktop profile 由 Electron 应用独占，CLI 拒绝操作。要真正看截图，模型需支持图片输入。"
+  "notes": "magpie 管 MCP / Skill / Provider 和 billion-context 这类库页资源，这是 DSH 的 Cordis bundle，它装不了 → 落到 agent-collect。从 npm 装、不 clone 仓库。要求 Windows 10/11、DSH Desktop 0.2.0-rc.2+（带内置 @deepseek-ai/dsh-mcp-client）、Node ≥ 22；uv 只给安装器用。装完 bridge 行默认 disabled，需在 Settings → Desktop 点 Download and install 装 Windows-MCP，再重启 DSH 一次；desktop profile 由 Electron 应用独占，CLI 拒绝操作。要真正看截图，模型需支持图片输入。"
 }

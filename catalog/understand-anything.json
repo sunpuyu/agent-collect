@@ -27,5 +27,5 @@
   },
   "requires": { "bins": ["git", "node"] },
   "tags": ["code-understanding", "graph"],
-  "notes": "非 Claude 宿主用上游 install.ps1 / install.sh 安装（支持 codex、gemini、opencode、cursor 等）。cc-switch 设置里虽有 enableClaudePluginIntegration 开关，但本机未开启，暂按手动处理。"
+  "notes": "非 Claude 宿主用上游 install.ps1 / install.sh 安装（支持 codex、gemini、opencode、cursor 等）。magpie 没有对应的 Library 资源、也不管 Claude 插件市场集成，故走 manual，用 claude plugin marketplace 命令安装。"
 }

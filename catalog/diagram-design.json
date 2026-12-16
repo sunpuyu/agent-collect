@@ -19,9 +19,9 @@
     "license": "MIT",
     "checked_at": "2026-12-10"
   },
-  "managed_by": "cc-switch",
+  "managed_by": "magpie",
   "install": {
-    "cc_switch": {
+    "magpie": {
       "resource": "skill",
       "repo": "cathrynlavery/diagram-design",
       "directory": "skills/diagram-design",
@@ -35,5 +35,5 @@
     "post_install": ["pip install playwright && playwright install chromium"]
   },
   "tags": ["diagram", "visualization"],
-  "notes": "上游整仓约 42MB（references/ assets/ scripts/ 占大头）。cc-switch 的 skill 深链只加仓库，还要在 Skills → 发现 里把「安装到」选成 Codex + DSH 再点安装。PNG 导出依赖 Python + Playwright/Chromium，纯出 HTML/SVG 不需要。"
+  "notes": "上游整仓约 42MB（references/ assets/ scripts/ 占大头）。magpie 的 Skill 只能 GUI 添加：Library › Skills → Add from GitHub 填 cathrynlavery/diagram-design（子目录 skills/diagram-design），把目标 agent 选成 Codex + DSH 再安装。PNG 导出依赖 Python + Playwright/Chromium，纯出 HTML/SVG 不需要。"
 }

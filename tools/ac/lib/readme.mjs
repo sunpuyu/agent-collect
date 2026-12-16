@@ -27,18 +27,19 @@ function agentsOf(e) {
   }
   if (e.kind === 'skill') {
     const apps = (e.apps || []).map((a) => APP_LABEL[a] || a);
-    return apps.length ? apps.join(' / ') : '所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等）';
+    return apps.length ? apps.join(' / ') : '所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等）';
   }
-  return '所有 cc-switch 宿主';
+  return '所有 magpie 宿主';
 }
 
 /** 安装通道：谁负责执行。 */
 function channelOf(e) {
   if (e.managed_by === 'agent-collect') return 'ac 直装';
   if (e.managed_by === 'manual') return '手动命令';
-  if (e.kind === 'mcp') return 'cc-switch 深链';
-  if (e.kind === 'skill') return 'cc-switch 仓库';
-  return 'cc-switch';
+  if (e.kind === 'mcp') return 'magpie CLI';
+  if (e.kind === 'skill') return 'magpie GUI';
+  if (e.kind === 'plugin') return 'magpie 库页';
+  return 'magpie';
 }
 
 function sourceOf(e) {
@@ -89,8 +90,8 @@ ${toolTable(entries)}
 
 - **适用智能体**指这个工具最终装进哪个客户端；MCP 和 Skill 可以被多个客户端共用，插件只能给对应宿主用。
 - 这张表是「收录」，本机装没装用 \`ac status\` 看——安装状态跟机器绑定，写进 README 只会跨机过期。
-- 「安装方式」决定谁执行：\`cc-switch\` 的装完能在面板里开关和更新；\`ac 直装\` 的是 cc-switch 管不了的（比如 DSH 插件）；\`手动命令\` 需要自己跑一条官方 CLI。
-- **渠道优先级：能进 cc-switch 的一律先给 cc-switch。** 只有它看不见的（DSH 插件这类）才让 \`ac\` 直装，并在 \`notes\` 里写明原因。
+- 「安装方式」决定谁执行：\`magpie\` 的装完能在它的 Library 里开关和更新（MCP 走 CLI，Skill / 库页插件走 GUI）；\`ac 直装\` 的是 magpie 管不了的（比如 DSH 插件）；\`手动命令\` 需要自己跑一条官方 CLI。
+- **渠道优先级：能进 magpie 的一律先给 magpie。** 只有它看不见的（DSH 插件这类）才让 \`ac\` 直装，并在 \`notes\` 里写明原因。
 
 ## 安装
 
@@ -99,7 +100,7 @@ ${toolTable(entries)}
 | 需要 | 说明 |
 | --- | --- |
 | Node ≥ 20 | \`ac\` 用它跑；DSH 自带的 node 也行 |
-| cc-switch | 管 MCP 和 Skill；没装不影响 DSH 插件，只是要手动粘 JSON |
+| magpie | 管 MCP（CLI 直装）和 Skill / 库页插件（GUI）；没装不影响 DSH 插件，MCP 也可手动粘 JSON |
 | DSH（可选） | 要装 DSH 插件的话，得先启动过一次，有 \`~/.dsh/profiles/<profile>\` |
 
 ### 全量安装
@@ -117,8 +118,9 @@ node tools/ac/ac.mjs install --all --apply   # 全装
 | 装的是什么 | 你还要做什么 |
 | --- | --- |
 | DSH 插件 | 无，重启 DSH 生效 |
-| MCP | cc-switch 会弹确认框，点确认即可（一次链接覆盖所有 MCP） |
-| Skill | 深链只把仓库加进「发现」，还要在 cc-switch → Skills → 发现 里勾选安装 |
+| MCP | ac 已调 \`magpie library mcp add\` 写入，重启对应 agent 生效；密钥以 \`\${NAME}\` 引用透传，需设在系统环境变量 |
+| Skill | magpie 没有 CLI add，按 \`~/.agent-collect/out/skills.md\` 在 Library › Skills 里从 GitHub / 本地添加并勾选 agent |
+| 库页插件（如 billion-context） | 在 magpie Library 对应标签页开启，重启 agent |
 | 手动命令 | 复制 \`~/.agent-collect/out/manual.md\` 里的命令执行 |
 
 ### 只装一个
@@ -140,8 +142,8 @@ ${installMatrix(entries)}
 
 | 来源 | catalog 里怎么记 | 代码放哪 | 典型 managed_by |
 | --- | --- | --- | --- |
-| GitHub 开源 | \`upstream\`: owner/repo + 子目录 + ref | **不入库**，只记链接 | \`cc-switch\` 或 \`manual\` |
-| 自研 | \`local\`: vendor 下的相对路径 | 放 \`vendor/\` | \`agent-collect\`（插件）/ \`cc-switch\`（MCP、Skill） |
+| GitHub 开源 | \`upstream\`: owner/repo + 子目录 + ref | **不入库**，只记链接 | \`magpie\` 或 \`manual\` |
+| 自研 | \`local\`: vendor 下的相对路径 | 放 \`vendor/\` | \`agent-collect\`（插件）/ \`magpie\`（MCP、Skill） |
 | 网站下载（非 Git） | \`web\`: 下载地址 + 可选 sha256 + 手动步骤 | 一般不入库 | \`manual\` |
 
 ### A. GitHub 上的开源工具
@@ -154,7 +156,7 @@ node tools/ac/ac.mjs add owner/repo --kind skill
 
 1. \`summary\` 和 \`features\`：中文，写「它替你做什么」，不写实现原理；
 2. \`upstream.path\`：仓库里的子目录（整个仓库就是工具就留空）；
-3. \`install\`：Skill 用 \`cc_switch.resource: "skill"\`，MCP 用 \`"mcp"\`，需要官方 CLI 的写 \`manual\`。
+3. \`install\`：Skill 用 \`magpie.resource: "skill"\`，MCP 用 \`"mcp"\`，需要官方 CLI 的写 \`manual\`。
 
 \`\`\`json
 {
@@ -164,8 +166,8 @@ node tools/ac/ac.mjs add owner/repo --kind skill
   "summary": "一句话说清它替你做什么（≤80 字）",
   "features": ["能力点 1", "能力点 2", "能力点 3"],
   "upstream": { "repo": "owner/repo", "url": "https://github.com/owner/repo", "ref": "main", "path": "skills/some-skill", "license": "MIT", "checked_at": "2026-12-10" },
-  "managed_by": "cc-switch",
-  "install": { "cc_switch": { "resource": "skill", "repo": "owner/repo", "directory": "skills/some-skill", "branch": "main" } },
+  "managed_by": "magpie",
+  "install": { "magpie": { "resource": "skill", "repo": "owner/repo", "directory": "skills/some-skill", "branch": "main" } },
   "notes": "体积、依赖、要不要 key"
 }
 \`\`\`
@@ -179,8 +181,8 @@ node tools/ac/ac.mjs add owner/repo --kind skill
    \`\`\`
 3. 按类型补字段：
    - **DSH 插件**：\`managed_by: "agent-collect"\` + \`install.dsh\`（\`package\` 是包名，建议 \`@local/<id>\`）；
-   - **MCP**：\`managed_by: "cc-switch"\` + \`server\`（路径用 \`\${repo}\`，密钥用 \`\${env:NAME}\`）；
-   - **Skill**：放 \`vendor/skills/<名字>/\`，\`managed_by: "agent-collect"\`（v2 支持直装）。
+   - **MCP**：\`managed_by: "magpie"\` + \`server\`（路径用 \`\${repo}\`，密钥用 \`\${env:NAME}\`）；
+   - **Skill**：放 \`vendor/skills/<名字>/\`，\`managed_by: "magpie"\`（GUI 从本地文件夹添加）。
 
 \`\`\`json
 {
@@ -220,7 +222,7 @@ DSH 插件的安装原理：改 \`~/.dsh/profiles/<profile>/package.json\` 的 \
 ### 四条通用规则
 
 1. **中文描述必填**：\`summary\` ≤80 字说清用途，\`features\` 3~5 条；\`ac\` 会拒绝留 TODO 的条目。
-2. **密钥只写占位**：\`\${env:NAME}\`，真实值进 \`~/.agent-collect/.env\`（见下节），仓库里不出现任何 key。
+2. **密钥只写占位**：\`\${env:NAME}\`，真实值进 \`~/.agent-collect/.env\`（见下节）或系统环境变量，仓库里不出现任何 key。
 3. **不确定就问**：仓库地址、包名、装到哪个宿主、功能描述，没核实清楚就不要填——先查（GitHub / npm / 本机配置），查不到就问人，别编。
 4. **提交前自检**：\`ac list\`（能否解析）→ \`ac plan <id>\`（动作对不对）→ \`ac readme\` → \`ac verify\`（必须 0 problems）。
 
@@ -236,7 +238,7 @@ DSH 插件的安装原理：改 \`~/.dsh/profiles/<profile>/package.json\` 的 \
 | \`ac install --all --apply\` | 全量安装 |
 | \`ac export --all\` | 只生成导入文件（\`~/.agent-collect/out/\`），不改配置 |
 | \`ac status\` | 清单 vs 本机对账 |
-| \`ac doctor\` | 环境自检（Node、cc-switch、DSH profile、密钥、体积；还会比对已装配置里的 key 和 \`.env\` 是否一致） |
+| \`ac doctor\` | 环境自检（Node、magpie、DSH profile、密钥、体积；还会比对已装配置里的 key 和 \`.env\` 是否一致） |
 | \`ac verify\` | 校验 catalog / README / vendor 是否同步（**改完必跑**） |
 | \`ac hooks install\` | 安装 pre-commit 钩子，提交前自动跑 verify |
 | \`ac env\` | 看需要哪些密钥、当前从哪读到的 |
@@ -252,11 +254,11 @@ DSH 插件的安装原理：改 \`~/.dsh/profiles/<profile>/package.json\` 的 \
 - **密钥值由人填**：需要填 key 时，agent 只告诉你「填哪个变量、填哪个文件」，由你自己粘；agent 只在明确授权下搬运已有 key，且不读值、不打印、不进命令参数。
 - 读取顺序：**系统环境变量 → \`~/.agent-collect/.env\` → 本机已有客户端配置**（最后一档是为了迁移时不用手抄）。
 - 初始化：\`ac env --init\` 生成模板，再填值；\`ac env\` 可以随时看哪个变量还没配。
-- \`~/.agent-collect/out/\` 里的深链和 \`mcp-servers.json\` **含真实密钥**，不要分享、不要提交；唤起 cc-switch 成功后 \`ac\` 会自动删掉 \`deeplinks.*\`，\`mcp-servers.json\` 留着手动粘贴用，用完自己删。
+- **透传模式**：ac 把 \`\${env:NAME}\` 转成 magpie 的 \`\${NAME}\` 引用写进各 agent 配置，真实值由 agent 运行时从自己的环境解析。所以 key 必须存在于 agent 的运行环境（系统环境变量），ac 不取值、不把 key 放进命令参数。
+- \`~/.agent-collect/out/mcp-servers.json\` 里 env 是 \`\${NAME}\` 引用，不含真实密钥，可放心留着手动粘贴；不再生成深链（magpie 无 MCP/Skill 深链）。
 - \`ac verify\` 会扫描仓库和 \`out/\`：仓库里没被忽略的明文 key 直接判失败，已忽略的和 \`out/\` 里的只提醒。
-- \`ac doctor\` 会比对**已装配置里的 key** 和 \`.env\` 里的是不是同一个（只比是否相同，不打印值）——换了 key 忘记重装时，这里会直接报出来。
-- cc-switch 会把 MCP 的 env 明文存进它自己的数据库和各客户端配置，这是它的既有行为；仓库这边只能保证不落盘。
-- cc-switch 的 \`~/.cc-switch/backups/\` 每次启动都会存一份含明文 key 的快照，而且不会自己清理：\`node tools/ac/scripts/scrub-cc-switch-backups.mjs\` 体检，\`--apply\` 就地清洗（值换成 REDACTED 并 VACUUM）。
+- \`ac doctor\` 会比对**已装配置里的 key** 和 \`.env\` 里的是不是同一个（只比是否相同，不打印值）——换了 key 忘记重装时，这里会直接报出来；透传引用 \`\${NAME}\` 无法比对，会跳过。
+- magpie 会把 MCP 的 env 写进各客户端配置；用 \`\${NAME}\` 引用时落盘的是引用而非明文，真实值只在 agent 运行环境里。
 
 ## 目录
 
@@ -267,7 +269,7 @@ tools/ac/   安装器（零依赖）
 docs/       DESIGN.md 设计说明；ADDING.md 新增条目速查
 \`\`\`
 
-设计取舍、cc-switch 能力边界、迁移过程见 [docs/DESIGN.md](docs/DESIGN.md)。
+设计取舍、magpie 能力边界、迁移过程见 [docs/DESIGN.md](docs/DESIGN.md)。
 `;
 }
 

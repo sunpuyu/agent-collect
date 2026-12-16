@@ -32,5 +32,5 @@
     "bins": ["node"]
   },
   "tags": ["memory", "context", "skills", "dsh-plugin"],
-  "notes": "cc-switch 只看得到 MCP / Skill / Prompt，这是 DSH 的 Cordis bundle，它装不了 → 落到 agent-collect。从 npm 装、不 clone 仓库。DSH 会自动加载包内 cordis.patch.yml，不要再把 insert 块复制进 profile，重复的 Mnemon 条目会导致设置无法保存。要求 Node ≥ 20（README 推荐 22.19+；DSH 0.2.2-rc.1 要求 Node ≥ 24.9），DSH 0.2.0-rc.2 ~ 0.3.x。用记忆空间可另装 @mnemon-dev/mnemon CLI；技能自进化默认关闭。"
+  "notes": "magpie 管 MCP / Skill / Provider 和 billion-context 这类库页资源，这是 DSH 的 Cordis bundle，它装不了 → 落到 agent-collect。从 npm 装、不 clone 仓库。DSH 会自动加载包内 cordis.patch.yml，不要再把 insert 块复制进 profile，重复的 Mnemon 条目会导致设置无法保存。要求 Node ≥ 20（README 推荐 22.19+；DSH 0.2.2-rc.1 要求 Node ≥ 24.9），DSH 0.2.0-rc.2 ~ 0.3.x。用记忆空间可另装 @mnemon-dev/mnemon CLI；技能自进化默认关闭。"
 }

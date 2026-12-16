@@ -11,7 +11,7 @@ import path from 'node:path';
 import { catalogDir, repoRoot, envPath, dshProfileDir } from './paths.mjs';
 
 export const KINDS = ['skill', 'mcp', 'plugin', 'prompt'];
-export const MANAGERS = ['cc-switch', 'agent-collect', 'manual'];
+export const MANAGERS = ['magpie', 'agent-collect', 'manual'];
 
 let envCache = null;
 

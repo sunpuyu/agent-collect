@@ -32,5 +32,5 @@
     "bins": ["node"]
   },
   "tags": ["market", "plugins", "ui", "install"],
-  "notes": "cc-switch 只看得见 MCP / Skill / Prompt，DSH 插件是 Cordis bundle，它装不了 → 落到 agent-collect。从 npm 安装（包由该 GitHub 仓库发布），不 clone 仓库。npm 包名是 dshmarket（一个词，没有短横线），仓库名 dsh-market 不是包名。宿主版本门槛：需要 dsh web ≥ 0.1.0-rc.6 且 @deepseek-ai/dsh-settings 在 ^0.1.0-rc.7 ~ ^0.3.0-alpha.1 区间，宿主太旧时市场会自我禁用、入口不出现；桌面端内置的 dsh 可能比 npm 上的旧，先确认宿主版本。在装了 DSH Desktop 的机器上执行 dsh plugin --profile web add dshmarket 只会装进 profiles/web，不会出现在桌面端，桌面端请用应用内插件管理器安装。装完重启 DSH，或 Ctrl/Cmd+Shift+R 硬刷新；入口在「插件 → 插件市场」（dsh ≥ 0.2.1），更早版本在「设置 → 插件市场」。"
+  "notes": "magpie 管 MCP / Skill / Provider 和 billion-context 这类库页资源，DSH 插件是 Cordis bundle，它装不了 → 落到 agent-collect。从 npm 安装（包由该 GitHub 仓库发布），不 clone 仓库。npm 包名是 dshmarket（一个词，没有短横线），仓库名 dsh-market 不是包名。宿主版本门槛：需要 dsh web ≥ 0.1.0-rc.6 且 @deepseek-ai/dsh-settings 在 ^0.1.0-rc.7 ~ ^0.3.0-alpha.1 区间，宿主太旧时市场会自我禁用、入口不出现；桌面端内置的 dsh 可能比 npm 上的旧，先确认宿主版本。在装了 DSH Desktop 的机器上执行 dsh plugin --profile web add dshmarket 只会装进 profiles/web，不会出现在桌面端，桌面端请用应用内插件管理器安装。装完重启 DSH，或 Ctrl/Cmd+Shift+R 硬刷新；入口在「插件 → 插件市场」（dsh ≥ 0.2.1），更早版本在「设置 → 插件市场」。"
 }

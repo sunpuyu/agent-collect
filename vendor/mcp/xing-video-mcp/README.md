@@ -150,20 +150,26 @@ env = { XING_VIDEO_API_KEY = "sk-..." }
 }
 ```
 
-### cc-switch
+### magpie
 
-cc-switch 里新增 MCP server 时，直接填**单个 server 对象**：没有 `mcpServers` 外壳，多一个 `"type": "stdio"`。
+用 magpie 的 CLI 一条命令装进 Library 并同步给勾选的 agent（密钥用 `${NAME}` 引用透传，不写真实值）：
+
+```powershell
+magpie library mcp add xing-video agents=claude,codex,dsh env=XING_VIDEO_API_KEY=${XING_VIDEO_API_KEY} -- node C:/path/to/xing-video-mcp/dist/index.mjs
+```
+
+或在 magpie GUI「Library › MCP」里新增，填**单个 server 对象**：没有 `mcpServers` 外壳，多一个 `"type": "stdio"`。
 
 ```json
 {
   "type": "stdio",
   "command": "node",
   "args": ["C:/path/to/xing-video-mcp/dist/index.mjs"],
-  "env": { "XING_VIDEO_API_KEY": "你的真实 key" }
+  "env": { "XING_VIDEO_API_KEY": "${XING_VIDEO_API_KEY}" }
 }
 ```
 
-> `args` 必须指到 `dist/index.mjs` 文件本身，只写到 `xing-video-mcp` 目录会启动失败。cc-switch 会把这条配置同步给它管理的各个客户端（Claude Code、Codex、DSH 等），所以只需维护这一份。
+> `args` 必须指到 `dist/index.mjs` 文件本身，只写到 `xing-video-mcp` 目录会启动失败。magpie 会把这条配置同步给它管理的各个客户端（Claude Code、Codex、DSH 等），所以只需维护这一份。`${XING_VIDEO_API_KEY}` 由 agent 运行时从自己的环境解析，需先把真实 key 放进系统环境变量。
 
 ### DSH
 

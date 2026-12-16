@@ -1,5 +1,5 @@
 /**
- * DSH 插件安装（cc-switch 管不了的部分）。
+ * DSH 插件安装（magpie 管不了的部分）。
  *
  * 机制（本机 profile 已实测）：
  *   1. profile/package.json 的 dependencies 里加 "@local/xxx": "link:<绝对路径>"

@@ -87,6 +87,8 @@ export function envDrift(entries, lookup) {
       for (const loc of installedEnvs(serverName)) {
         const actual = loc.env[varName];
         if (typeof actual !== 'string') continue;
+        // magpie 透传后配置里是 ${NAME} 引用而非明文，无法与 .env 比对，跳过
+        if (/^\$\{[^}]*\}$/.test(actual)) continue;
         findings.push({
           id: e.id,
           server: serverName,

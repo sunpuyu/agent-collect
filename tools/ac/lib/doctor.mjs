@@ -5,12 +5,11 @@ import {
   repoRoot,
   dshProfileDir,
   detectHosts,
-  ccSwitchVersion,
-  findCcSwitch,
   findBin,
   stateDir,
 } from './paths.mjs';
 import { loadCatalog, validateCatalog, lookupEnv, envSourceOf } from './catalog.mjs';
+import { magpieStatus } from './magpie.mjs';
 import { envDrift } from './drift.mjs';
 import { dshPlugins, staleLinks } from './dsh.mjs';
 import { readState } from './state.mjs';
@@ -52,11 +51,14 @@ export function runDoctor() {
     else add('ok', `${e.id} 源码 ${mb.toFixed(1)}MB`, '');
   }
 
-  // cc-switch
-  const exe = findCcSwitch();
-  const version = ccSwitchVersion();
-  if (exe) add('ok', `cc-switch ${version || '(版本未知)'}`, exe);
-  else add('warn', '没找到 cc-switch', 'cc-switch 托管的条目需要它，或改用 --direct（v2 提供）');
+  // magpie
+  const mg = magpieStatus();
+  if (mg.installed) {
+    add('ok', `magpie ${mg.version || '(版本未知)'}`, mg.bin);
+    add('ok', 'magpie 配置目录', mg.configDir);
+  } else {
+    add('warn', '没找到 magpie', 'magpie 托管的 MCP/Skill 需要它；安装后重跑 ac doctor');
+  }
 
   // 宿主
   const hosts = detectHosts();
@@ -81,7 +83,7 @@ export function runDoctor() {
   for (const e of entries) for (const name of e.requires?.env || []) needed.add(name);
   for (const name of needed) {
     if (lookupEnv(name)) add('ok', `环境变量 ${name}`, `取自${envSourceOf(name)}`);
-    else add('warn', `环境变量 ${name}`, '未设置；安装对应条目时会失败');
+    else add('warn', `环境变量 ${name}`, '未设置；magpie 以 ${NAME} 引用透传，agent 运行时需能读到该环境变量');
   }
 
   // 密钥漂移：.env 里的 key 和已装配置里的是不是同一个（只比是否相同，不打印值）

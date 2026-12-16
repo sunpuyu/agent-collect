@@ -67,21 +67,21 @@
       "additionalProperties": false
     },
     "managed_by": {
-      "enum": ["cc-switch", "agent-collect", "manual"],
-      "description": "谁来执行安装与日常开关：cc-switch 能管 / 只能由 ac 管 / 只能手动"
+      "enum": ["magpie", "agent-collect", "manual"],
+      "description": "谁来执行安装与日常开关：magpie 能管 / 只能由 ac 管 / 只能手动"
     },
     "install": {
       "type": "object",
       "description": "按 managed_by 选用的安装通道；各通道字段见 docs/DESIGN.md §8",
       "properties": {
-        "cc_switch": {
+        "magpie": {
           "type": "object",
           "properties": {
-            "resource": { "enum": ["mcp", "skill", "prompt", "provider"] },
+            "resource": { "enum": ["mcp", "skill", "prompt", "billion-context"] },
             "repo": { "type": "string" },
             "directory": { "type": "string" },
             "branch": { "type": "string" },
-            "preset": { "type": "boolean", "description": "true = cc-switch 已预置该仓库，只需安装无需添加" }
+            "local": { "type": "string", "description": "本地 skill 文件夹路径（自研 skill 从本地添加时用）" }
           },
           "additionalProperties": true
         },
@@ -138,7 +138,7 @@
         "post_install": {
           "type": "array",
           "items": { "type": "string" },
-          "description": "仅 --direct 模式执行；cc-switch 模式下只打印提醒"
+          "description": "安装后提醒；magpie 模式下只打印，不代跑"
         }
       },
       "additionalProperties": false

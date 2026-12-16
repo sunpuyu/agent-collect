@@ -13,19 +13,19 @@
   "upstream": null,
   "local": { "path": "vendor/mcp/xing-video-mcp" },
   "server": {
-    "name": "xing-video",
+    "name": "xing-video-mcp",
     "type": "stdio",
     "command": "node",
     "args": ["${repo}/vendor/mcp/xing-video-mcp/dist/index.mjs"],
     "env": { "XING_VIDEO_API_KEY": "${env:XING_VIDEO_API_KEY}" }
   },
   "apps": ["claude", "codex"],
-  "managed_by": "cc-switch",
+  "managed_by": "magpie",
   "install": {
-    "cc_switch": { "resource": "mcp" },
+    "magpie": { "resource": "mcp" },
     "direct": { "type": "config-patch", "targets": ["claude", "codex", "dsh"] }
   },
   "requires": { "bins": ["node"], "env": ["XING_VIDEO_API_KEY"] },
   "tags": ["video", "self-developed"],
-  "notes": "和 dsh-xing-video 功能重叠，二选一即可。密钥不入库：安装时从环境变量读取，写进 cc-switch 数据库和各客户端配置（本机明文，这是 cc-switch 的既有行为）。"
+  "notes": "和 dsh-xing-video 功能重叠，二选一即可。密钥不入库：catalog 只写 ${env:XING_VIDEO_API_KEY}，ac 调 magpie library mcp add 时转成 ${XING_VIDEO_API_KEY} 引用透传，真实值由 agent 运行时从系统环境解析，不进命令参数、不落明文。"
 }

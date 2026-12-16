@@ -31,5 +31,5 @@
     "bins": ["node"]
   },
   "tags": ["search", "web"],
-  "notes": "cc-switch 只看得见 MCP / Skill / Prompt，DSH 插件是 Cordis bundle，它装不了 → 落到 agent-collect。从 npm 装，不 clone 仓库（仓库约 20MB）；要求 DSH 0.2.1-rc.2 ~ 0.3.x、Node ≥ 22。pnpm 11 有 24 小时发布冷却，刚发的版本会被静默跳过，以插件卡里「检查更新」报告的实际版本为准。装完即接管 web.searchProvider（provider id 固定为 ddg）和网页抓取；停用或卸载前必须先删掉 profiles/<profile>/cordis.patch.yml 里的 `- id: web` 那两行，否则搜索会一直报 provider `ddg` is not registered。"
+  "notes": "magpie 管 MCP / Skill / Provider 和 billion-context 这类库页资源，DSH 插件是 Cordis bundle，它装不了 → 落到 agent-collect。从 npm 装，不 clone 仓库（仓库约 20MB）；要求 DSH 0.2.1-rc.2 ~ 0.3.x、Node ≥ 22。pnpm 11 有 24 小时发布冷却，刚发的版本会被静默跳过，以插件卡里「检查更新」报告的实际版本为准。装完即接管 web.searchProvider（provider id 固定为 ddg）和网页抓取；停用或卸载前必须先删掉 profiles/<profile>/cordis.patch.yml 里的 `- id: web` 那两行，否则搜索会一直报 provider `ddg` is not registered。"
 }

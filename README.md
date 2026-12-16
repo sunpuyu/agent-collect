@@ -13,8 +13,8 @@
 
 | 工具 | 类型 | 适用智能体 | 安装方式 | 来源 | 功能 |
 | --- | --- | --- | --- | --- | --- |
-| [Xing Video MCP](catalog/xing-video-mcp.json) | MCP | Claude Code / Codex | cc-switch 深链 | 自研 | 星火视频模型的通用 MCP 服务，任意支持 MCP 的客户端都能调文生视频。 |
-| [billion-context](catalog/billion-context.json) | 插件 · Claude Code | Claude Code | 手动命令 | [ranxianglei/billion-context](https://github.com/ranxianglei/billion-context) | 把超长会话的上下文压成分层摘要，100K 窗口也能一个会话连跑数天。 |
+| [Xing Video MCP](catalog/xing-video-mcp.json) | MCP | Claude Code / Codex | magpie CLI | 自研 | 星火视频模型的通用 MCP 服务，任意支持 MCP 的客户端都能调文生视频。 |
+| [billion-context](catalog/billion-context.json) | 插件 · Claude Code | Claude Code | magpie 库页 | [ranxianglei/billion-context](https://github.com/ranxianglei/billion-context) | 把超长会话的上下文压成分层摘要，100K 窗口也能一个会话连跑数天。 |
 | [DSH-better-sidebar](catalog/dsh-better-sidebar.json) | 插件 · DSH | DSH | ac 直装 | [omdsh-dev/DSH-better-sidebar](https://github.com/omdsh-dev/DSH-better-sidebar) | 给 DSH 换上全能侧边栏工作台：文件与 Git 提交图、任务看板、侧边对话和底部终端一屏搞定。 |
 | [DSH Context](catalog/dsh-context.json) | 插件 · DSH | DSH | ac 直装 | [bowenliang123/dsh-context](https://github.com/bowenliang123/dsh-context) | 透视 DSH 的上下文组成与演进，看清 token 花在哪、窗口是怎么被撑满的。 |
 | [DSH 免费搜索](catalog/dsh-free-search.json) | 插件 · DSH | DSH | ac 直装 | [DDDMUC/dsh-free-search](https://github.com/DDDMUC/dsh-free-search) | 给 DSH 换上免费的搜索后端：40 多个引擎免 key 可用，首选挂了自动换下一个。 |
@@ -23,20 +23,20 @@
 | [DSH Windows MCP](catalog/dsh-windows-mcp.json) | 插件 · DSH | DSH | ac 直装 | [helloHub1212/dsh-windows-mcp](https://github.com/helloHub1212/dsh-windows-mcp) | 让 DSH 看见屏幕并操作 Windows：截图、鼠标键盘、剪贴板、进程与注册表全接通。 |
 | [Xing 视频工坊](catalog/dsh-xing-video.json) | 插件 · DSH | DSH | ac 直装 | 自研 | 在 DSH 里直接生成视频：聊天里的 5 个工具 + 独立 Web 面板 + 配套 skill。 |
 | [Understand Anything](catalog/understand-anything.json) | 插件 · Claude Code | Claude Code | 手动命令 | [Egonex-AI/Understand-Anything](https://github.com/Egonex-AI/Understand-Anything) | 多智能体扫一遍代码库，生成可交互的知识图谱，用来快速读懂陌生项目。 |
-| [Anthropic 官方文档技能包](catalog/anthropic-docs-skills.json) | Skill | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） | cc-switch 仓库 | [anthropics/skills](https://github.com/anthropics/skills)（`skills`） | Word / PDF / PPT / Excel 四类文档的读取、生成与校验，Anthropic 官方维护。 |
-| [Diagram Design](catalog/diagram-design.json) | Skill | Codex / DSH | cc-switch 仓库 | [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design)（`skills/diagram-design`） | 把架构、流程、数据模型等 54 类图做成自包含 HTML/SVG，带品牌化视觉规范。 |
-| [domain-modeling](catalog/domain-modeling.json) | Skill | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） | cc-switch 仓库 | [mattpocock/skills](https://github.com/mattpocock/skills)（`skills/engineering/domain-modeling`） | 边设计边打磨领域模型：挑战术语，写下 GLOSSARY.md 与 ADR。 |
-| [grill-me](catalog/grill-me.json) | Skill | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） | cc-switch 仓库 | [mattpocock/skills](https://github.com/mattpocock/skills)（`skills/productivity/grill-me`） | 连环追问，把计划或设计里的每个决策逼到明确，直到双方达成共识。 |
-| [grill-with-docs](catalog/grill-with-docs.json) | Skill | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） | cc-switch 仓库 | [mattpocock/skills](https://github.com/mattpocock/skills)（`skills/engineering/grill-with-docs`） | 边追问边落文档：把方案问透，并同步产出 ADR 与术语表。 |
-| [grilling](catalog/grilling.json) | Skill | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） | cc-switch 仓库 | [mattpocock/skills](https://github.com/mattpocock/skills)（`skills/productivity/grilling`） | 用设计树逐轮拷问方案：自己查事实，只让你做决策，直到没有隐含假设。 |
-| [PPT Master](catalog/ppt-master.json) | Skill | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） | cc-switch 仓库 | [hugohe3/ppt-master](https://github.com/hugohe3/ppt-master)（`skills/ppt-master`） | 把文档、网页、PDF 转成能在 PowerPoint 里继续编辑的原生 PPTX。 |
+| [Anthropic 官方文档技能包](catalog/anthropic-docs-skills.json) | Skill | 所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等） | magpie GUI | [anthropics/skills](https://github.com/anthropics/skills)（`skills`） | Word / PDF / PPT / Excel 四类文档的读取、生成与校验，Anthropic 官方维护。 |
+| [Diagram Design](catalog/diagram-design.json) | Skill | Codex / DSH | magpie GUI | [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design)（`skills/diagram-design`） | 把架构、流程、数据模型等 54 类图做成自包含 HTML/SVG，带品牌化视觉规范。 |
+| [domain-modeling](catalog/domain-modeling.json) | Skill | 所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等） | magpie GUI | [mattpocock/skills](https://github.com/mattpocock/skills)（`skills/engineering/domain-modeling`） | 边设计边打磨领域模型：挑战术语，写下 GLOSSARY.md 与 ADR。 |
+| [grill-me](catalog/grill-me.json) | Skill | 所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等） | magpie GUI | [mattpocock/skills](https://github.com/mattpocock/skills)（`skills/productivity/grill-me`） | 连环追问，把计划或设计里的每个决策逼到明确，直到双方达成共识。 |
+| [grill-with-docs](catalog/grill-with-docs.json) | Skill | 所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等） | magpie GUI | [mattpocock/skills](https://github.com/mattpocock/skills)（`skills/engineering/grill-with-docs`） | 边追问边落文档：把方案问透，并同步产出 ADR 与术语表。 |
+| [grilling](catalog/grilling.json) | Skill | 所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等） | magpie GUI | [mattpocock/skills](https://github.com/mattpocock/skills)（`skills/productivity/grilling`） | 用设计树逐轮拷问方案：自己查事实，只让你做决策，直到没有隐含假设。 |
+| [PPT Master](catalog/ppt-master.json) | Skill | 所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等） | magpie GUI | [hugohe3/ppt-master](https://github.com/hugohe3/ppt-master)（`skills/ppt-master`） | 把文档、网页、PDF 转成能在 PowerPoint 里继续编辑的原生 PPTX。 |
 
 三点说明：
 
 - **适用智能体**指这个工具最终装进哪个客户端；MCP 和 Skill 可以被多个客户端共用，插件只能给对应宿主用。
 - 这张表是「收录」，本机装没装用 `ac status` 看——安装状态跟机器绑定，写进 README 只会跨机过期。
-- 「安装方式」决定谁执行：`cc-switch` 的装完能在面板里开关和更新；`ac 直装` 的是 cc-switch 管不了的（比如 DSH 插件）；`手动命令` 需要自己跑一条官方 CLI。
-- **渠道优先级：能进 cc-switch 的一律先给 cc-switch。** 只有它看不见的（DSH 插件这类）才让 `ac` 直装，并在 `notes` 里写明原因。
+- 「安装方式」决定谁执行：`magpie` 的装完能在它的 Library 里开关和更新（MCP 走 CLI，Skill / 库页插件走 GUI）；`ac 直装` 的是 magpie 管不了的（比如 DSH 插件）；`手动命令` 需要自己跑一条官方 CLI。
+- **渠道优先级：能进 magpie 的一律先给 magpie。** 只有它看不见的（DSH 插件这类）才让 `ac` 直装，并在 `notes` 里写明原因。
 
 ## 安装
 
@@ -45,7 +45,7 @@
 | 需要 | 说明 |
 | --- | --- |
 | Node ≥ 20 | `ac` 用它跑；DSH 自带的 node 也行 |
-| cc-switch | 管 MCP 和 Skill；没装不影响 DSH 插件，只是要手动粘 JSON |
+| magpie | 管 MCP（CLI 直装）和 Skill / 库页插件（GUI）；没装不影响 DSH 插件，MCP 也可手动粘 JSON |
 | DSH（可选） | 要装 DSH 插件的话，得先启动过一次，有 `~/.dsh/profiles/<profile>` |
 
 ### 全量安装
@@ -63,8 +63,9 @@ node tools/ac/ac.mjs install --all --apply   # 全装
 | 装的是什么 | 你还要做什么 |
 | --- | --- |
 | DSH 插件 | 无，重启 DSH 生效 |
-| MCP | cc-switch 会弹确认框，点确认即可（一次链接覆盖所有 MCP） |
-| Skill | 深链只把仓库加进「发现」，还要在 cc-switch → Skills → 发现 里勾选安装 |
+| MCP | ac 已调 `magpie library mcp add` 写入，重启对应 agent 生效；密钥以 `${NAME}` 引用透传，需设在系统环境变量 |
+| Skill | magpie 没有 CLI add，按 `~/.agent-collect/out/skills.md` 在 Library › Skills 里从 GitHub / 本地添加并勾选 agent |
+| 库页插件（如 billion-context） | 在 magpie Library 对应标签页开启，重启 agent |
 | 手动命令 | 复制 `~/.agent-collect/out/manual.md` 里的命令执行 |
 
 ### 只装一个
@@ -80,8 +81,8 @@ node tools/ac/ac.mjs export --all               # 只生成导入文件，不改
 
 | id | 工具 | 安装方式 | 装到 |
 | --- | --- | --- | --- |
-| `xing-video-mcp` | Xing Video MCP | cc-switch 深链 | Claude Code / Codex |
-| `billion-context` | billion-context | 手动命令 | Claude Code |
+| `xing-video-mcp` | Xing Video MCP | magpie CLI | Claude Code / Codex |
+| `billion-context` | billion-context | magpie 库页 | Claude Code |
 | `dsh-better-sidebar` | DSH-better-sidebar | ac 直装 | DSH |
 | `dsh-context` | DSH Context | ac 直装 | DSH |
 | `dsh-free-search` | DSH 免费搜索 | ac 直装 | DSH |
@@ -90,13 +91,13 @@ node tools/ac/ac.mjs export --all               # 只生成导入文件，不改
 | `dsh-windows-mcp` | DSH Windows MCP | ac 直装 | DSH |
 | `dsh-xing-video` | Xing 视频工坊 | ac 直装 | DSH |
 | `understand-anything` | Understand Anything | 手动命令 | Claude Code |
-| `anthropic-docs-skills` | Anthropic 官方文档技能包 | cc-switch 仓库 | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） |
-| `diagram-design` | Diagram Design | cc-switch 仓库 | Codex / DSH |
-| `domain-modeling` | domain-modeling | cc-switch 仓库 | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） |
-| `grill-me` | grill-me | cc-switch 仓库 | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） |
-| `grill-with-docs` | grill-with-docs | cc-switch 仓库 | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） |
-| `grilling` | grilling | cc-switch 仓库 | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） |
-| `ppt-master` | PPT Master | cc-switch 仓库 | 所有 cc-switch 宿主（Claude Code / Codex / OpenCode / DSH 等） |
+| `anthropic-docs-skills` | Anthropic 官方文档技能包 | magpie GUI | 所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等） |
+| `diagram-design` | Diagram Design | magpie GUI | Codex / DSH |
+| `domain-modeling` | domain-modeling | magpie GUI | 所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等） |
+| `grill-me` | grill-me | magpie GUI | 所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等） |
+| `grill-with-docs` | grill-with-docs | magpie GUI | 所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等） |
+| `grilling` | grilling | magpie GUI | 所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等） |
+| `ppt-master` | PPT Master | magpie GUI | 所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等） |
 
 ## 新增一个工具
 
@@ -104,8 +105,8 @@ node tools/ac/ac.mjs export --all               # 只生成导入文件，不改
 
 | 来源 | catalog 里怎么记 | 代码放哪 | 典型 managed_by |
 | --- | --- | --- | --- |
-| GitHub 开源 | `upstream`: owner/repo + 子目录 + ref | **不入库**，只记链接 | `cc-switch` 或 `manual` |
-| 自研 | `local`: vendor 下的相对路径 | 放 `vendor/` | `agent-collect`（插件）/ `cc-switch`（MCP、Skill） |
+| GitHub 开源 | `upstream`: owner/repo + 子目录 + ref | **不入库**，只记链接 | `magpie` 或 `manual` |
+| 自研 | `local`: vendor 下的相对路径 | 放 `vendor/` | `agent-collect`（插件）/ `magpie`（MCP、Skill） |
 | 网站下载（非 Git） | `web`: 下载地址 + 可选 sha256 + 手动步骤 | 一般不入库 | `manual` |
 
 ### A. GitHub 上的开源工具
@@ -118,7 +119,7 @@ node tools/ac/ac.mjs add owner/repo --kind skill
 
 1. `summary` 和 `features`：中文，写「它替你做什么」，不写实现原理；
 2. `upstream.path`：仓库里的子目录（整个仓库就是工具就留空）；
-3. `install`：Skill 用 `cc_switch.resource: "skill"`，MCP 用 `"mcp"`，需要官方 CLI 的写 `manual`。
+3. `install`：Skill 用 `magpie.resource: "skill"`，MCP 用 `"mcp"`，需要官方 CLI 的写 `manual`。
 
 ```json
 {
@@ -128,8 +129,8 @@ node tools/ac/ac.mjs add owner/repo --kind skill
   "summary": "一句话说清它替你做什么（≤80 字）",
   "features": ["能力点 1", "能力点 2", "能力点 3"],
   "upstream": { "repo": "owner/repo", "url": "https://github.com/owner/repo", "ref": "main", "path": "skills/some-skill", "license": "MIT", "checked_at": "2026-12-10" },
-  "managed_by": "cc-switch",
-  "install": { "cc_switch": { "resource": "skill", "repo": "owner/repo", "directory": "skills/some-skill", "branch": "main" } },
+  "managed_by": "magpie",
+  "install": { "magpie": { "resource": "skill", "repo": "owner/repo", "directory": "skills/some-skill", "branch": "main" } },
   "notes": "体积、依赖、要不要 key"
 }
 ```
@@ -143,8 +144,8 @@ node tools/ac/ac.mjs add owner/repo --kind skill
    ```
 3. 按类型补字段：
    - **DSH 插件**：`managed_by: "agent-collect"` + `install.dsh`（`package` 是包名，建议 `@local/<id>`）；
-   - **MCP**：`managed_by: "cc-switch"` + `server`（路径用 `${repo}`，密钥用 `${env:NAME}`）；
-   - **Skill**：放 `vendor/skills/<名字>/`，`managed_by: "agent-collect"`（v2 支持直装）。
+   - **MCP**：`managed_by: "magpie"` + `server`（路径用 `${repo}`，密钥用 `${env:NAME}`）；
+   - **Skill**：放 `vendor/skills/<名字>/`，`managed_by: "magpie"`（GUI 从本地文件夹添加）。
 
 ```json
 {
@@ -184,7 +185,7 @@ DSH 插件的安装原理：改 `~/.dsh/profiles/<profile>/package.json` 的 `li
 ### 四条通用规则
 
 1. **中文描述必填**：`summary` ≤80 字说清用途，`features` 3~5 条；`ac` 会拒绝留 TODO 的条目。
-2. **密钥只写占位**：`${env:NAME}`，真实值进 `~/.agent-collect/.env`（见下节），仓库里不出现任何 key。
+2. **密钥只写占位**：`${env:NAME}`，真实值进 `~/.agent-collect/.env`（见下节）或系统环境变量，仓库里不出现任何 key。
 3. **不确定就问**：仓库地址、包名、装到哪个宿主、功能描述，没核实清楚就不要填——先查（GitHub / npm / 本机配置），查不到就问人，别编。
 4. **提交前自检**：`ac list`（能否解析）→ `ac plan <id>`（动作对不对）→ `ac readme` → `ac verify`（必须 0 problems）。
 
@@ -200,7 +201,7 @@ DSH 插件的安装原理：改 `~/.dsh/profiles/<profile>/package.json` 的 `li
 | `ac install --all --apply` | 全量安装 |
 | `ac export --all` | 只生成导入文件（`~/.agent-collect/out/`），不改配置 |
 | `ac status` | 清单 vs 本机对账 |
-| `ac doctor` | 环境自检（Node、cc-switch、DSH profile、密钥、体积；还会比对已装配置里的 key 和 `.env` 是否一致） |
+| `ac doctor` | 环境自检（Node、magpie、DSH profile、密钥、体积；还会比对已装配置里的 key 和 `.env` 是否一致） |
 | `ac verify` | 校验 catalog / README / vendor 是否同步（**改完必跑**） |
 | `ac hooks install` | 安装 pre-commit 钩子，提交前自动跑 verify |
 | `ac env` | 看需要哪些密钥、当前从哪读到的 |
@@ -216,11 +217,11 @@ DSH 插件的安装原理：改 `~/.dsh/profiles/<profile>/package.json` 的 `li
 - **密钥值由人填**：需要填 key 时，agent 只告诉你「填哪个变量、填哪个文件」，由你自己粘；agent 只在明确授权下搬运已有 key，且不读值、不打印、不进命令参数。
 - 读取顺序：**系统环境变量 → `~/.agent-collect/.env` → 本机已有客户端配置**（最后一档是为了迁移时不用手抄）。
 - 初始化：`ac env --init` 生成模板，再填值；`ac env` 可以随时看哪个变量还没配。
-- `~/.agent-collect/out/` 里的深链和 `mcp-servers.json` **含真实密钥**，不要分享、不要提交；唤起 cc-switch 成功后 `ac` 会自动删掉 `deeplinks.*`，`mcp-servers.json` 留着手动粘贴用，用完自己删。
+- **透传模式**：ac 把 `${env:NAME}` 转成 magpie 的 `${NAME}` 引用写进各 agent 配置，真实值由 agent 运行时从自己的环境解析。所以 key 必须存在于 agent 的运行环境（系统环境变量），ac 不取值、不把 key 放进命令参数。
+- `~/.agent-collect/out/mcp-servers.json` 里 env 是 `${NAME}` 引用，不含真实密钥，可放心留着手动粘贴；不再生成深链（magpie 无 MCP/Skill 深链）。
 - `ac verify` 会扫描仓库和 `out/`：仓库里没被忽略的明文 key 直接判失败，已忽略的和 `out/` 里的只提醒。
-- `ac doctor` 会比对**已装配置里的 key** 和 `.env` 里的是不是同一个（只比是否相同，不打印值）——换了 key 忘记重装时，这里会直接报出来。
-- cc-switch 会把 MCP 的 env 明文存进它自己的数据库和各客户端配置，这是它的既有行为；仓库这边只能保证不落盘。
-- cc-switch 的 `~/.cc-switch/backups/` 每次启动都会存一份含明文 key 的快照，而且不会自己清理：`node tools/ac/scripts/scrub-cc-switch-backups.mjs` 体检，`--apply` 就地清洗（值换成 REDACTED 并 VACUUM）。
+- `ac doctor` 会比对**已装配置里的 key** 和 `.env` 里的是不是同一个（只比是否相同，不打印值）——换了 key 忘记重装时，这里会直接报出来；透传引用 `${NAME}` 无法比对，会跳过。
+- magpie 会把 MCP 的 env 写进各客户端配置；用 `${NAME}` 引用时落盘的是引用而非明文，真实值只在 agent 运行环境里。
 
 ## 目录
 
@@ -231,4 +232,4 @@ tools/ac/   安装器（零依赖）
 docs/       DESIGN.md 设计说明；ADDING.md 新增条目速查
 ```
 
-设计取舍、cc-switch 能力边界、迁移过程见 [docs/DESIGN.md](docs/DESIGN.md)。
+设计取舍、magpie 能力边界、迁移过程见 [docs/DESIGN.md](docs/DESIGN.md)。

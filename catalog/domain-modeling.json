@@ -18,9 +18,9 @@
     "license": "MIT",
     "checked_at": "2026-12-14"
   },
-  "managed_by": "cc-switch",
+  "managed_by": "magpie",
   "install": {
-    "cc_switch": {
+    "magpie": {
       "resource": "skill",
       "repo": "mattpocock/skills",
       "directory": "",

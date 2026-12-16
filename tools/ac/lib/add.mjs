@@ -46,18 +46,18 @@ export function buildSkeleton(target, { kind, host, repo }) {
           license: '见上游 LICENSE',
           checked_at: new Date().toISOString().slice(0, 10),
         },
-        managed_by: kind === 'mcp' || kind === 'skill' ? 'cc-switch' : 'manual',
+        managed_by: kind === 'mcp' || kind === 'skill' ? 'magpie' : 'manual',
         install:
           kind === 'skill'
-            ? { cc_switch: { resource: 'skill', repo: full, branch: 'main' } }
+            ? { magpie: { resource: 'skill', repo: full, branch: 'main' } }
             : kind === 'mcp'
-              ? { cc_switch: { resource: 'mcp' } }
+              ? { magpie: { resource: 'mcp' } }
               : { manual: ['TODO 安装命令'] },
         tags: [],
         notes:
           kind === 'mcp' || kind === 'skill' || kind === 'prompt'
             ? 'TODO 写坑：体积、依赖、要不要 key'
-            : 'TODO 写坑；并写清 cc-switch 为什么管不了（管得了就该走 cc-switch）',
+            : 'TODO 写坑；并写清 magpie 为什么管不了（管得了就该走 magpie）',
       },
       id,
     };
@@ -81,15 +81,19 @@ export function buildSkeleton(target, { kind, host, repo }) {
       features: ['TODO 能力点 1', 'TODO 能力点 2', 'TODO 能力点 3'],
       upstream: null,
       local: { path: inRepo ? path.relative(repoRoot, abs).split(path.sep).join('/') : `TODO 把源码放进 vendor/ 后填相对路径` },
-      managed_by: detectedKind === 'plugin' ? 'agent-collect' : 'cc-switch',
+      managed_by: detectedKind === 'plugin' ? 'agent-collect' : 'magpie',
       install:
         detectedKind === 'plugin'
           ? { dsh: { package: `@local/${id}`, link: true, bundles: true } }
-          : { manual: ['TODO 安装方式'] },
+          : detectedKind === 'skill'
+            ? { magpie: { resource: 'skill', local: inRepo ? path.relative(repoRoot, abs).split(path.sep).join('/') : 'TODO 本机文件夹路径' } }
+            : detectedKind === 'mcp'
+              ? { magpie: { resource: 'mcp' } }
+              : { manual: ['TODO 安装方式'] },
       tags: ['self-developed'],
       notes:
         detectedKind === 'plugin'
-          ? 'TODO 写坑；并写清 cc-switch 为什么管不了（DSH 插件走 ac 直装）'
+          ? 'TODO 写坑；并写清 magpie 为什么管不了（DSH 插件走 ac 直装）'
           : 'TODO 写坑：本机路径、依赖、要不要 key',
     },
     id,

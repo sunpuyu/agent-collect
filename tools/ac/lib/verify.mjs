@@ -108,14 +108,14 @@ export function runVerify() {
     }
   }
 
-  // 4.6) 渠道优先级：cc-switch 能管的（MCP / Skill / Prompt）不许绕开它
+  // 4.6) 渠道优先级：magpie 能管的（MCP / Skill / Prompt）不许绕开它
   for (const e of entries) {
     if (!['mcp', 'skill', 'prompt'].includes(e.kind)) continue;
-    if (e.managed_by === 'cc-switch') continue;
-    if (!/cc-switch/i.test(String(e.notes || ''))) {
+    if (e.managed_by === 'magpie') continue;
+    if (!/magpie/i.test(String(e.notes || ''))) {
       add(
-        `${e.__fileBase}: ${e.kind} 走了 ${e.managed_by}，绕过了 cc-switch`,
-        'cc-switch 能管的资源一律优先 managed_by: "cc-switch"；确实绕不开，就在 notes 里写清 cc-switch 为什么不行',
+        `${e.__fileBase}: ${e.kind} 走了 ${e.managed_by}，绕过了 magpie`,
+        'magpie 能管的资源一律优先 managed_by: "magpie"；确实绕不开，就在 notes 里写清 magpie 为什么不行',
       );
     }
   }

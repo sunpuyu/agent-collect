@@ -18,9 +18,9 @@
     "license": "MIT",
     "checked_at": "2026-12-14"
   },
-  "managed_by": "cc-switch",
+  "managed_by": "magpie",
   "install": {
-    "cc_switch": {
+    "magpie": {
       "resource": "skill",
       "repo": "mattpocock/skills",
       "directory": "",
@@ -29,5 +29,5 @@
   },
   "skills": ["grill-me"],
   "tags": ["planning", "interview", "design"],
-  "notes": "入口 skill：SKILL.md 正文只有一句「调用 grilling」，单独装不可用，必须同时装 grilling。上游标了 disable-model-invocation，只能由用户显式调用，模型不会自动触发。cc-switch 里先添加 mattpocock/skills 仓库，再到 Skills → 发现 勾选安装。"
+  "notes": "入口 skill：SKILL.md 正文只有一句「调用 grilling」，单独装不可用，必须同时装 grilling。上游标了 disable-model-invocation，只能由用户显式调用，模型不会自动触发。magpie 里在 Library › Skills → Add from GitHub 添加 mattpocock/skills 仓库，再勾选 grill-me 与 grilling 安装。"
 }

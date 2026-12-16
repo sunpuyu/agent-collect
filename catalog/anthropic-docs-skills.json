@@ -18,18 +18,17 @@
     "license": "见上游 LICENSE（README 标明多数为 Apache-2.0）",
     "checked_at": "2026-12-10"
   },
-  "managed_by": "cc-switch",
+  "managed_by": "magpie",
   "install": {
-    "cc_switch": {
+    "magpie": {
       "resource": "skill",
       "repo": "anthropics/skills",
-      "branch": "main",
-      "preset": true
+      "branch": "main"
     },
     "direct": { "type": "git-skill", "targets": ["dsh", "claude", "codex"] }
   },
   "skills": ["docx", "pdf", "pptx", "xlsx"],
   "requires": { "bins": ["python"] },
   "tags": ["office", "document"],
-  "notes": "cc-switch 已把 anthropics/skills 作为预置仓库，无需「添加仓库」，直接在 Skills → 发现 里装。上游整仓约 12MB，本仓库不再保存副本。"
+  "notes": "magpie 的 Skill 没有 CLI add，只能在 GUI 添加：Library › Skills → Add from GitHub 填 anthropics/skills（子目录 skills），勾选 docx/pdf/pptx/xlsx 与目标 agent 后安装。上游整仓约 12MB，本仓库不再保存副本。"
 }
