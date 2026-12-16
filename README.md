@@ -24,6 +24,7 @@
 | [DSH Mnemon](catalog/dsh-mnemon.json) | 插件 · DSH | DSH | ac 直装 | [omdsh-dev/dsh-mnemon](https://github.com/omdsh-dev/dsh-mnemon) | 给 DSH 装上分层记忆与可组合上下文：偏好常驻，长文档按需检索，技能还能自进化。 |
 | [DSH Windows MCP](catalog/dsh-windows-mcp.json) | 插件 · DSH | DSH | ac 直装 | [helloHub1212/dsh-windows-mcp](https://github.com/helloHub1212/dsh-windows-mcp) | 让 DSH 看见屏幕并操作 Windows：截图、鼠标键盘、剪贴板、进程与注册表全接通。 |
 | [Xing 视频工坊](catalog/dsh-xing-video.json) | 插件 · DSH | DSH | ac 直装 | 自研 | 在 DSH 里直接生成视频：聊天里的 5 个工具 + 独立 Web 面板 + 配套 skill。 |
+| [TeleAgent 模型](catalog/opencode-teleagent-auth.json) | 插件 · any | any | magpie 库页 | [anbulang/opencode-teleagent-auth](https://github.com/anbulang/opencode-teleagent-auth) | 把 TeleAgent（天翼 AI）桌面端登录态接进 magpie：内置 5 个模型免 API key 直接用，带积分余额与每日签到。 |
 | [Understand Anything](catalog/understand-anything.json) | 插件 · Claude Code | Claude Code | 手动命令 | [Egonex-AI/Understand-Anything](https://github.com/Egonex-AI/Understand-Anything) | 多智能体扫一遍代码库，生成可交互的知识图谱，用来快速读懂陌生项目。 |
 | [Anthropic 官方文档技能包](catalog/anthropic-docs-skills.json) | Skill | 所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等） | magpie GUI | [anthropics/skills](https://github.com/anthropics/skills)（`skills`） | Word / PDF / PPT / Excel 四类文档的读取、生成与校验，Anthropic 官方维护。 |
 | [Diagram Design](catalog/diagram-design.json) | Skill | Codex / DSH | magpie GUI | [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design)（`skills/diagram-design`） | 把架构、流程、数据模型等 54 类图做成自包含 HTML/SVG，带品牌化视觉规范。 |
@@ -94,6 +95,7 @@ node tools/ac/ac.mjs export --all               # 只生成导入文件，不改
 | `dsh-mnemon` | DSH Mnemon | ac 直装 | DSH |
 | `dsh-windows-mcp` | DSH Windows MCP | ac 直装 | DSH |
 | `dsh-xing-video` | Xing 视频工坊 | ac 直装 | DSH |
+| `opencode-teleagent-auth` | TeleAgent 模型 | magpie 库页 | any |
 | `understand-anything` | Understand Anything | 手动命令 | Claude Code |
 | `anthropic-docs-skills` | Anthropic 官方文档技能包 | magpie GUI | 所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等） |
 | `diagram-design` | Diagram Design | magpie GUI | Codex / DSH |

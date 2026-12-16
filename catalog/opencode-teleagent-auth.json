@@ -1,0 +1,37 @@
+{
+  "$schema": "./_schema.json",
+  "id": "opencode-teleagent-auth",
+  "kind": "plugin",
+  "host": "any",
+  "name": "TeleAgent 模型",
+  "summary": "把 TeleAgent（天翼 AI）桌面端登录态接进 magpie：内置 5 个模型免 API key 直接用，带积分余额与每日签到。",
+  "features": [
+    "复用 TeleAgent 桌面端登录态接入 magpie，免填 API key，macOS 与 Windows 均支持",
+    "内置 chat-pro / flagship / flash / lite / nano 五个模型，模型写作 teleagent/chat-pro",
+    "两步 HMAC 签名直连上游网关，保留多轮历史与工具调用链",
+    "查询积分余额与套餐，支持每日签到（幂等，已领短路）",
+    "内置并发 2 / 每分钟 20 次 / 401·403 熔断 10 分钟，防账号因自动化被封"
+  ],
+  "upstream": {
+    "repo": "anbulang/opencode-teleagent-auth",
+    "url": "https://github.com/anbulang/opencode-teleagent-auth",
+    "ref": "v0.2.2",
+    "path": "",
+    "license": "MIT",
+    "checked_at": "2026-12-16"
+  },
+  "managed_by": "magpie",
+  "install": {
+    "magpie": { "resource": "TeleAgent 模型" }
+  },
+  "apps": ["claude", "codex", "opencode", "dsh"],
+  "requires": {
+    "post_install": [
+      "安装：magpie plugin add opencode-teleagent-auth（或 GUI 插件页粘贴包名），装完完全退出 magpie 再启动",
+      "前置：TeleAgent 桌面端 2.7.1 或更高版本并已登录，与 magpie 同一系统用户；Windows 数据目录 %USERPROFILE%\\.local\\share\\TeleAgent",
+      "上游新增模型（如 qwen4-max）不会自动出现：模型清单写死在插件 lib/models.mjs，按 Mnemon 文档「TeleAgent 插件补录 qwen4-max」手动补一条后重启 magpie"
+    ]
+  },
+  "tags": ["magpie-plugin", "teleagent", "provider", "vision"],
+  "notes": "magpie 插件（供应商插件），归 magpie 管：magpie plugin add CLI 或 GUI 插件页安装，magpie plugin / --json 只读确认。坑：①模型清单写死在 lib/models.mjs 的 5 个官方模型，插件 loader 会把目录外模型 id 直接 404，所以上游新模型必须补录（见 Mnemon 文档）；②插件升级（magpie plugin update）会覆盖 models.mjs，本地补录会丢，需重新补；③上游对自动化流量敏感，两个账号曾因合成探测被封，插件内置限流熔断，不要绕过；④vision 声明只有 chat-pro / chat-flash 实测支持，chat-lite 会胡编、chat-nano 报 not multimodal；⑤思考档位上游只认 low / high / max 且不接受关闭；⑥本机已补录 qwen4-max（vision:true 取自上游目录声明，未经插件实测，发图答非所问就改 false）。非官方互操作研究项目，见上游 README 免责声明。"
+}
