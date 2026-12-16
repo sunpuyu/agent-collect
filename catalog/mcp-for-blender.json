@@ -1,0 +1,42 @@
+{
+  "$schema": "./_schema.json",
+  "id": "mcp-for-blender",
+  "kind": "mcp",
+  "host": "any",
+  "name": "MCP for Blender",
+  "summary": "让 AI 客户端直接操控 Blender 建模、打材质、渲染的 MCP 服务，需配合 Blender 插件使用。",
+  "features": [
+    "执行 Blender Python 代码建场景、改材质、摆物体，可开 SAFE_MODE 预检拦截危险操作",
+    "查看视口/相机多视角截图与动画帧，读取场景信息辅助建模",
+    "调用 Tripo/Hunyuan3D/Meshy 等生成 3D 模型，导入 Poly Haven 等 CC0 素材",
+    "提交 RenderBoy 云端 Cycles 渲染，或用 fal.ai/MiniMax 生图生视频"
+  ],
+  "upstream": {
+    "repo": "ahujasid/mcp-for-blender",
+    "url": "https://github.com/ahujasid/mcp-for-blender",
+    "ref": "main",
+    "path": "",
+    "license": "GPL-3.0",
+    "checked_at": "2026-12-16"
+  },
+  "server": {
+    "name": "blender",
+    "type": "stdio",
+    "command": "cmd",
+    "args": ["/c", "uvx", "mcp-for-blender"]
+  },
+  "apps": ["claude", "codex", "dsh"],
+  "managed_by": "magpie",
+  "install": {
+    "magpie": { "resource": "mcp" }
+  },
+  "requires": {
+    "bins": ["uvx"],
+    "post_install": [
+      "运行 uvx mcp-for-blender install-addon 安装 Blender 插件，再在 Blender 偏好设置里启用「Interface: MCP for Blender」",
+      "生成类工具（Tripo/Meshy/fal.ai 等）的 API key 由用户自行填在 Blender 插件偏好里，不入库"
+    ]
+  },
+  "tags": ["blender", "3d", "modeling"],
+  "notes": "原名 blender-mcp，2.6.x 起改名 mcp-for-blender（旧命令 uvx blender-mcp 仍兼容）；2.4.0 起 GPL-3.0+，旧版 MIT。架构：Blender 内插件 addon.py 起本地 TCP 服务（默认 localhost:9876，无认证，仅限本机），MCP 服务器由 uvx 启动。要求 Blender≥3.0、Python≥3.10、uv。execute_blender_code 可执行任意 Python，操作前先保存 .blend；设 BLENDER_MCP_SAFE_MODE=1 可预检拦截文件/网络/子进程调用。基础建模免 key。Windows 用 cmd /c uvx 启动，规避 Smart App Control 拦截未签名启动器（OS error 4551）。勿用上游 uvx mcp-for-blender setup：它直写各客户端配置，绕过 magpie。"
+}

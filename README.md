@@ -13,6 +13,7 @@
 
 | 工具 | 类型 | 适用智能体 | 安装方式 | 来源 | 功能 |
 | --- | --- | --- | --- | --- | --- |
+| [MCP for Blender](catalog/mcp-for-blender.json) | MCP | Claude Code / Codex / DSH | magpie CLI | [ahujasid/mcp-for-blender](https://github.com/ahujasid/mcp-for-blender) | 让 AI 客户端直接操控 Blender 建模、打材质、渲染的 MCP 服务，需配合 Blender 插件使用。 |
 | [Xing Video MCP](catalog/xing-video-mcp.json) | MCP | Claude Code / Codex | magpie CLI | 自研 | 星火视频模型的通用 MCP 服务，任意支持 MCP 的客户端都能调文生视频。 |
 | [billion-context](catalog/billion-context.json) | 插件 · Claude Code | Claude Code | magpie 库页 | [ranxianglei/billion-context](https://github.com/ranxianglei/billion-context) | 把超长会话的上下文压成分层摘要，100K 窗口也能一个会话连跑数天。 |
 | [DSH 高级提示词菜单](catalog/dsh-advanced-prompts.json) | 插件 · DSH | DSH | ac 直装 | 自研 | 输入 /role-prompts 或点 + 号弹出二级菜单，11 条角色化高级提示词任选一条填进输入框。 |
@@ -82,6 +83,7 @@ node tools/ac/ac.mjs export --all               # 只生成导入文件，不改
 
 | id | 工具 | 安装方式 | 装到 |
 | --- | --- | --- | --- |
+| `mcp-for-blender` | MCP for Blender | magpie CLI | Claude Code / Codex / DSH |
 | `xing-video-mcp` | Xing Video MCP | magpie CLI | Claude Code / Codex |
 | `billion-context` | billion-context | magpie 库页 | Claude Code |
 | `dsh-advanced-prompts` | DSH 高级提示词菜单 | ac 直装 | DSH |
