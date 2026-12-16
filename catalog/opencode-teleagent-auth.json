@@ -29,9 +29,9 @@
     "post_install": [
       "安装：magpie plugin add opencode-teleagent-auth（或 GUI 插件页粘贴包名），装完完全退出 magpie 再启动",
       "前置：TeleAgent 桌面端 2.7.1 或更高版本并已登录，与 magpie 同一系统用户；Windows 数据目录 %USERPROFILE%\\.local\\share\\TeleAgent",
-      "上游新增模型（如 qwen4-max）不会自动出现：模型清单写死在插件 lib/models.mjs，按 Mnemon 文档「TeleAgent 插件补录 qwen4-max」手动补一条后重启 magpie"
+      "上游新增模型（如 qwen4-max、xing4.1-preview、kimi-k3.1-pro-a）不会自动出现：模型清单写死在插件 lib/models.mjs，按 Mnemon 文档「TeleAgent 插件补录上游新模型」补一条，magpie sync 刷新（无需重启），再 magpie provider models teleagent +<model> 暴露"
     ]
   },
   "tags": ["magpie-plugin", "teleagent", "provider", "vision"],
-  "notes": "magpie 插件（供应商插件），归 magpie 管：magpie plugin add CLI 或 GUI 插件页安装，magpie plugin / --json 只读确认。坑：①模型清单写死在 lib/models.mjs 的 5 个官方模型，插件 loader 会把目录外模型 id 直接 404，所以上游新模型必须补录（见 Mnemon 文档）；②插件升级（magpie plugin update）会覆盖 models.mjs，本地补录会丢，需重新补；③上游对自动化流量敏感，两个账号曾因合成探测被封，插件内置限流熔断，不要绕过；④vision 声明只有 chat-pro / chat-flash 实测支持，chat-lite 会胡编、chat-nano 报 not multimodal；⑤思考档位上游只认 low / high / max 且不接受关闭；⑥本机已补录 qwen4-max（vision:true 取自上游目录声明，未经插件实测，发图答非所问就改 false）。非官方互操作研究项目，见上游 README 免责声明。"
+  "notes": "magpie 插件（供应商插件），归 magpie 管：magpie plugin add CLI 或 GUI 插件页安装，magpie plugin / --json 只读确认。坑：①模型清单写死在 lib/models.mjs 的 5 个官方模型，插件 loader 会把目录外模型 id 直接 404，所以上游新模型必须补录（见 Mnemon 文档）；②插件升级（magpie plugin update）会覆盖 models.mjs，本地补录会丢，需重新补；③上游对自动化流量敏感，两个账号曾因合成探测被封，插件内置限流熔断，不要绕过；④vision 声明只有 chat-pro / chat-flash 实测支持，chat-lite 会胡编、chat-nano 报 not multimodal；⑤思考档位上游只认 low / high / max 且不接受关闭；⑥本机已补录 qwen4-max（x2.1，vision:true）、xing4.1-preview（限时免费 x0，vision:false，chat 实测 653ms 通过）与 kimi-k3.1-pro-a（x4.3，vision:true，chat 实测 2189ms 通过），vision 均取自上游目录声明未经插件实测，发图答非所问就改 false。非官方互操作研究项目，见上游 README 免责声明。"
 }
