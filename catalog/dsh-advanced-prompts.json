@@ -1,0 +1,30 @@
+{
+  "$schema": "./_schema.json",
+  "id": "dsh-advanced-prompts",
+  "kind": "plugin",
+  "host": "dsh",
+  "name": "DSH 高级提示词菜单",
+  "summary": "输入 /role-prompts 或点 + 号弹出二级菜单，11 条角色化高级提示词任选一条填进输入框。",
+  "features": [
+    "复用 /free-search-engine 同款 popupSelect 二级菜单，/ 与 + 入口都能点开",
+    "内置 11 条角色化提示词，in-your-own-words 对齐开场置首，带适用场景说明",
+    "选中只填入输入框草稿、不直接发送，自动去掉打开菜单的 / 触发符",
+    "提示词源是 markdown，跑 tools/build-prompts.mjs 即可换成自己的合集"
+  ],
+  "upstream": null,
+  "local": { "path": "vendor/plugins/dsh/advanced-prompts" },
+  "managed_by": "agent-collect",
+  "install": {
+    "dsh": {
+      "package": "@local/dsh-advanced-prompts",
+      "link": true,
+      "bundles": true,
+      "profile": "desktop"
+    }
+  },
+  "requires": {
+    "bins": ["node"]
+  },
+  "tags": ["prompt", "self-developed", "dsh"],
+  "notes": "DSH 插件是 Cordis bundle，magpie 只管 MCP / Skill / Prompt 资源、装不了 bundle → 落到 agent-collect。纯客户端插件：宿主 index.js 为空，菜单与插入逻辑都在 client.js（commandUi popupSelect + conversation.input.for(scope).setDraft）。client.js 由 tools/build-prompts.mjs 从 prompts.md 生成，改提示词后需重跑 build 再重载插件。link: 指向本仓库，挪仓库位置要重跑 ac install。要求 DSH 0.3.x。"
+}

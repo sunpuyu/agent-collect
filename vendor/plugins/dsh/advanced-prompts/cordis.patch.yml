@@ -1,0 +1,4 @@
+- insert:
+    - id: advanced-prompts
+      name: '@local/dsh-advanced-prompts'
+      config: {}

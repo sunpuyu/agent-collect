@@ -15,6 +15,7 @@
 | --- | --- | --- | --- | --- | --- |
 | [Xing Video MCP](catalog/xing-video-mcp.json) | MCP | Claude Code / Codex | magpie CLI | 自研 | 星火视频模型的通用 MCP 服务，任意支持 MCP 的客户端都能调文生视频。 |
 | [billion-context](catalog/billion-context.json) | 插件 · Claude Code | Claude Code | magpie 库页 | [ranxianglei/billion-context](https://github.com/ranxianglei/billion-context) | 把超长会话的上下文压成分层摘要，100K 窗口也能一个会话连跑数天。 |
+| [DSH 高级提示词菜单](catalog/dsh-advanced-prompts.json) | 插件 · DSH | DSH | ac 直装 | 自研 | 输入 /role-prompts 或点 + 号弹出二级菜单，11 条角色化高级提示词任选一条填进输入框。 |
 | [DSH-better-sidebar](catalog/dsh-better-sidebar.json) | 插件 · DSH | DSH | ac 直装 | [omdsh-dev/DSH-better-sidebar](https://github.com/omdsh-dev/DSH-better-sidebar) | 给 DSH 换上全能侧边栏工作台：文件与 Git 提交图、任务看板、侧边对话和底部终端一屏搞定。 |
 | [DSH Context](catalog/dsh-context.json) | 插件 · DSH | DSH | ac 直装 | [bowenliang123/dsh-context](https://github.com/bowenliang123/dsh-context) | 透视 DSH 的上下文组成与演进，看清 token 花在哪、窗口是怎么被撑满的。 |
 | [DSH 免费搜索](catalog/dsh-free-search.json) | 插件 · DSH | DSH | ac 直装 | [DDDMUC/dsh-free-search](https://github.com/DDDMUC/dsh-free-search) | 给 DSH 换上免费的搜索后端：40 多个引擎免 key 可用，首选挂了自动换下一个。 |
@@ -83,6 +84,7 @@ node tools/ac/ac.mjs export --all               # 只生成导入文件，不改
 | --- | --- | --- | --- |
 | `xing-video-mcp` | Xing Video MCP | magpie CLI | Claude Code / Codex |
 | `billion-context` | billion-context | magpie 库页 | Claude Code |
+| `dsh-advanced-prompts` | DSH 高级提示词菜单 | ac 直装 | DSH |
 | `dsh-better-sidebar` | DSH-better-sidebar | ac 直装 | DSH |
 | `dsh-context` | DSH Context | ac 直装 | DSH |
 | `dsh-free-search` | DSH 免费搜索 | ac 直装 | DSH |
