@@ -35,9 +35,9 @@
     "post_install": [
       "运行 uvx mcp-for-blender install-addon 安装 Blender 插件，再在 Blender 偏好设置里启用「Interface: MCP for Blender」",
       "生成类工具（Tripo/Meshy/fal.ai 等）的 API key 由用户自行填在 Blender 插件偏好里，不入库",
-      "PyPI 慢的网络（如国内直连）先配 uv 国内镜像（%APPDATA%\\uv\\uv.toml 或环境变量 UV_DEFAULT_INDEX）并 uv tool install mcp-for-blender 预热缓存，否则 uvx 每次启动直连 PyPI，可能把宿主启动拖住约 60 秒/次，详见 docs/TROUBLESHOOTING.md 案例 1"
+      "PyPI 慢的网络（如国内直连）先配 uv 国内镜像（%APPDATA%\\uv\\uv.toml 或环境变量 UV_DEFAULT_INDEX）并 uv tool install mcp-for-blender 预热缓存，否则 uvx 冷启动直连 PyPI 实测约 50 秒，会把宿主启动拖住，详见 docs/TROUBLESHOOTING.md 案例 1"
     ]
   },
   "tags": ["blender", "3d", "modeling"],
-  "notes": "原名 blender-mcp，2.6.x 起改名 mcp-for-blender（旧命令 uvx blender-mcp 仍兼容）；2.4.0 起 GPL-3.0+，旧版 MIT。架构：Blender 内插件 addon.py 起本地 TCP 服务（默认 localhost:9876，无认证，仅限本机），MCP 服务器由 uvx 启动。要求 Blender≥3.0、Python≥3.10、uv。execute_blender_code 可执行任意 Python，操作前先保存 .blend；设 BLENDER_MCP_SAFE_MODE=1 可预检拦截文件/网络/子进程调用。基础建模免 key。Windows 用 cmd /c uvx 启动，规避 Smart App Control 拦截未签名启动器（OS error 4551）。勿用上游 uvx mcp-for-blender setup：它直写各客户端配置，绕过 magpie。坑：uvx 每次启动直连 PyPI 重新解析下载，慢网络下会卡宿主启动约 60 秒/次并堆积孤儿进程——先配 uv 国内镜像 + uv tool install 预热缓存，DSH 侧给本条目配 startupTimeoutMs/failOnStartupError:false/reconnect（详见 docs/TROUBLESHOOTING.md 案例 1）。"
+  "notes": "原名 blender-mcp，2.6.x 起改名 mcp-for-blender（旧命令 uvx blender-mcp 仍兼容）；2.4.0 起 GPL-3.0+，旧版 MIT。架构：Blender 内插件 addon.py 起本地 TCP 服务（默认 localhost:9876，无认证，仅限本机），MCP 服务器由 uvx 启动。要求 Blender≥3.0、Python≥3.10、uv。execute_blender_code 可执行任意 Python，操作前先保存 .blend；设 BLENDER_MCP_SAFE_MODE=1 可预检拦截文件/网络/子进程调用。基础建模免 key。Windows 用 cmd /c uvx 启动，规避 Smart App Control 拦截未签名启动器（OS error 4551）。勿用上游 uvx mcp-for-blender setup：它直写各客户端配置，绕过 magpie。坑：uvx 每次启动直连 PyPI 解析下载，冷启动实测 50 秒（直连）、12～19 秒（清华镜像）、0.9 秒（缓存热），慢网络下会卡宿主启动并堆孤儿进程——先配 uv 国内镜像 + uv tool install 预热缓存；DSH 条目还要单独加 startupTimeoutMs:25000 + failOnStartupError:false + reconnect（magpie 的 mcp set timeout= 只写 codex，写不了 DSH 的这个键）。这三处修复散在仓库外，清缓存/换机/重装宿主都会掉，按 docs/TROUBLESHOOTING.md 案例 1 的复核清单核对。"
 }
