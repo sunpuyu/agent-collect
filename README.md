@@ -34,6 +34,7 @@
 | [grill-with-docs](catalog/grill-with-docs.json) | Skill | 所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等） | magpie GUI | [mattpocock/skills](https://github.com/mattpocock/skills)（`skills/engineering/grill-with-docs`） | 边追问边落文档：把方案问透，并同步产出 ADR 与术语表。 |
 | [grilling](catalog/grilling.json) | Skill | 所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等） | magpie GUI | [mattpocock/skills](https://github.com/mattpocock/skills)（`skills/productivity/grilling`） | 用设计树逐轮拷问方案：自己查事实，只让你做决策，直到没有隐含假设。 |
 | [PPT Master](catalog/ppt-master.json) | Skill | 所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等） | magpie GUI | [hugohe3/ppt-master](https://github.com/hugohe3/ppt-master)（`skills/ppt-master`） | 把文档、网页、PDF 转成能在 PowerPoint 里继续编辑的原生 PPTX。 |
+| [pstack](catalog/pstack.json) | Skill | 所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等） | magpie GUI | [backnotprop/pstack](https://github.com/backnotprop/pstack)（`skills`） | Poteto 的 Cursor 工程 skill 镜像包：poteto-mode 入口带 22 个 playbook，59 个 skill 打包收录 |
 
 三点说明：
 
@@ -106,6 +107,7 @@ node tools/ac/ac.mjs export --all               # 只生成导入文件，不改
 | `grill-with-docs` | grill-with-docs | magpie GUI | 所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等） |
 | `grilling` | grilling | magpie GUI | 所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等） |
 | `ppt-master` | PPT Master | magpie GUI | 所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等） |
+| `pstack` | pstack | magpie GUI | 所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等） |
 
 ## 新增一个工具
 
