@@ -31,7 +31,7 @@
 | [Diagram Design](catalog/diagram-design.json) | Skill | Codex / DSH | magpie GUI | [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design)（`skills/diagram-design`） | 把架构、流程、数据模型等 54 类图做成自包含 HTML/SVG，带品牌化视觉规范。 |
 | [Matt Pocock 工程 skill 全集](catalog/mattpocock-skills.json) | Skill | 所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等） | magpie GUI | [mattpocock/skills](https://github.com/mattpocock/skills)（`skills`） | Matt Pocock 日常工程 skill 全集：grilling 对齐、tdd、code-review、to-spec 流水线等 39 个，打包收录 |
 | [PPT Master](catalog/ppt-master.json) | Skill | 所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等） | magpie GUI | [hugohe3/ppt-master](https://github.com/hugohe3/ppt-master)（`skills/ppt-master`） | 把文档、网页、PDF 转成能在 PowerPoint 里继续编辑的原生 PPTX。 |
-| [pstack](catalog/pstack.json) | Skill | 所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等） | magpie GUI | [backnotprop/pstack](https://github.com/backnotprop/pstack)（`skills`） | Poteto 的 Cursor 工程 skill 镜像包：poteto-mode 入口带 22 个 playbook，59 个 skill 打包收录 |
+| [pstack](catalog/pstack.json) | Skill | 所有 magpie 宿主（Claude Code / Codex / OpenCode / DSH 等） | magpie GUI | [backnotprop/pstack](https://github.com/backnotprop/pstack)（`skills`） | Poteto 的 Cursor 工程 skill 镜像包：poteto-mode 入口带 22 个 playbook，60 个 skill 打包收录 |
 
 三点说明：
 

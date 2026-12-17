@@ -129,6 +129,11 @@
       "items": { "type": "string" },
       "description": "kind=skill 且一个上游含多个 skill 时，列出要装的那几个"
     },
+    "skill_notes": {
+      "type": "object",
+      "description": "kind=skill 且一个上游含多个 skill 时，每个 skill 的一两句中文说明；键 = skills 数组里的名字",
+      "additionalProperties": { "type": "string" }
+    },
     "requires": {
       "type": "object",
       "properties": {
