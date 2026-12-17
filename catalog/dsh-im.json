@@ -1,0 +1,37 @@
+{
+  "$schema": "./_schema.json",
+  "id": "dsh-im",
+  "kind": "plugin",
+  "host": "dsh",
+  "name": "DSH IM",
+  "summary": "把飞书、微信、企微、钉钉、QQ、Telegram、Slack 等 9 个渠道的机器人接进 DSH，在聊天里派活、看进度、收产物。",
+  "features": [
+    "扫码或填机器人凭据接入飞书、微信、企微、钉钉、QQ、Telegram、Slack、Discord、WhatsApp 等渠道",
+    "在聊天里完整跑 DSH 回合：工具调用、审批、单选/多选提问都用渠道原生卡片与按钮回传",
+    "把文件、图片等产物按会话路由发回对应聊天，支持群聊话题与 Thread",
+    "会话同步 + 延迟交付：前台等待超时后转后台盯完整个回合，结果仍投回原会话",
+    "按机器人配置访问模式与预设工作区，多实例、群与成员权限互不干扰"
+  ],
+  "upstream": {
+    "repo": "xmanrui/dsh-im",
+    "url": "https://github.com/xmanrui/dsh-im",
+    "ref": "main",
+    "path": "",
+    "license": "MIT",
+    "checked_at": "2026-12-17"
+  },
+  "managed_by": "agent-collect",
+  "install": {
+    "dsh": {
+      "package": "@xmanrui/dsh-im",
+      "spec": "^5.14.1",
+      "bundles": true
+    }
+  },
+  "requires": {
+    "bins": ["node"],
+    "post_install": ["重启 DSH，在插件设置页里逐个渠道扫码或填机器人凭据"]
+  },
+  "tags": ["im", "chatbot", "notification", "dsh-plugin"],
+  "notes": "magpie 只管 MCP / Skill / Prompt 和 billion-context 这类库页资源，DSH 插件是 Cordis bundle，它装不了 → 落 agent-collect。从 npm 装（@xmanrui/dsh-im，MIT），不要 clone 仓库：仓库 270MB+，npm 解包约 29MB。上游要求 Node ≥ 22.19，标注兼容 DSH 0.2.0-rc.2 / 0.2.1-rc.2 / 0.2.2-rc.5 / 0.2.3-alpha.3，且主要为 web profile 的客户端插件。机器人凭据在插件设置页里扫码或填 token，清单不需要 env 密钥；可选依赖 sharp / silk-wasm / mpg123-decoder 用于图片与语音，装不上只是降级。"
+}

@@ -20,6 +20,7 @@
 | [DSH-better-sidebar](catalog/dsh-better-sidebar.json) | 插件 · DSH | DSH | ac 直装 | [omdsh-dev/DSH-better-sidebar](https://github.com/omdsh-dev/DSH-better-sidebar) | 给 DSH 换上全能侧边栏工作台：文件与 Git 提交图、任务看板、侧边对话和底部终端一屏搞定。 |
 | [DSH Context](catalog/dsh-context.json) | 插件 · DSH | DSH | ac 直装 | [bowenliang123/dsh-context](https://github.com/bowenliang123/dsh-context) | 透视 DSH 的上下文组成与演进，看清 token 花在哪、窗口是怎么被撑满的。 |
 | [DSH 免费搜索](catalog/dsh-free-search.json) | 插件 · DSH | DSH | ac 直装 | [DDDMUC/dsh-free-search](https://github.com/DDDMUC/dsh-free-search) | 给 DSH 换上免费的搜索后端：40 多个引擎免 key 可用，首选挂了自动换下一个。 |
+| [DSH IM](catalog/dsh-im.json) | 插件 · DSH | DSH | ac 直装 | [xmanrui/dsh-im](https://github.com/xmanrui/dsh-im) | 把飞书、微信、企微、钉钉、QQ、Telegram、Slack 等 9 个渠道的机器人接进 DSH，在聊天里派活、看进度、收产物。 |
 | [DSH Market](catalog/dsh-market.json) | 插件 · DSH | DSH | ac 直装 | [dsh-market/dsh-market](https://github.com/dsh-market/dsh-market) | DSH 应用内的可视化插件市场：浏览、搜索、一键装插件，还带安装前静态安全扫描。 |
 | [DSH Mnemon](catalog/dsh-mnemon.json) | 插件 · DSH | DSH | ac 直装 | [omdsh-dev/dsh-mnemon](https://github.com/omdsh-dev/dsh-mnemon) | 给 DSH 装上分层记忆与可组合上下文：偏好常驻，长文档按需检索，技能还能自进化。 |
 | [DSH Windows MCP](catalog/dsh-windows-mcp.json) | 插件 · DSH | DSH | ac 直装 | [helloHub1212/dsh-windows-mcp](https://github.com/helloHub1212/dsh-windows-mcp) | 让 DSH 看见屏幕并操作 Windows：截图、鼠标键盘、剪贴板、进程与注册表全接通。 |
@@ -91,6 +92,7 @@ node tools/ac/ac.mjs export --all               # 只生成导入文件，不改
 | `dsh-better-sidebar` | DSH-better-sidebar | ac 直装 | DSH |
 | `dsh-context` | DSH Context | ac 直装 | DSH |
 | `dsh-free-search` | DSH 免费搜索 | ac 直装 | DSH |
+| `dsh-im` | DSH IM | ac 直装 | DSH |
 | `dsh-market` | DSH Market | ac 直装 | DSH |
 | `dsh-mnemon` | DSH Mnemon | ac 直装 | DSH |
 | `dsh-windows-mcp` | DSH Windows MCP | ac 直装 | DSH |
