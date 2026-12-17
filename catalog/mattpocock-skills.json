@@ -1,0 +1,80 @@
+{
+  "$schema": "./_schema.json",
+  "id": "mattpocock-skills",
+  "kind": "skill",
+  "host": "any",
+  "name": "Matt Pocock 工程 skill 全集",
+  "summary": "Matt Pocock 日常工程 skill 全集：grilling 对齐、tdd、code-review、to-spec 流水线等 39 个，打包收录",
+  "features": [
+    "grill-me/grilling 连环追问对齐需求，grill-with-docs 顺带建领域模型、更新 GLOSSARY 与 ADR",
+    "to-spec → to-tickets → implement → code-review 工程流水线，wayfinder 把大任务拆成决策票据",
+    "tdd 红绿重构、diagnosing-bugs 分阶段调试、code-review 标准/spec 双轴并行子代理审查",
+    "setup-matt-pocock-skills 一次配置 issue 跟踪器、triage 标签与文档布局，其余 skill 直接可用",
+    "skill 小型可组合、任意模型可用，按 engineering/productivity/misc/in-progress 分组"
+  ],
+  "upstream": {
+    "repo": "mattpocock/skills",
+    "url": "https://github.com/mattpocock/skills",
+    "ref": "main",
+    "path": "skills",
+    "license": "MIT",
+    "checked_at": "2026-12-17"
+  },
+  "managed_by": "magpie",
+  "install": {
+    "magpie": {
+      "resource": "skill",
+      "repo": "mattpocock/skills",
+      "directory": "skills",
+      "branch": "main"
+    }
+  },
+  "skills": [
+    "engineering/ask-matt",
+    "engineering/codebase-design",
+    "engineering/code-review",
+    "engineering/diagnosing-bugs",
+    "engineering/domain-modeling",
+    "engineering/grill-with-docs",
+    "engineering/implement",
+    "engineering/implement-spec",
+    "engineering/improve-codebase-architecture",
+    "engineering/pr",
+    "engineering/prototype",
+    "engineering/research",
+    "engineering/retro",
+    "engineering/setup-matt-pocock-skills",
+    "engineering/tdd",
+    "engineering/to-spec",
+    "engineering/to-tickets",
+    "engineering/triage",
+    "engineering/wayfinder",
+    "engineering/wizard",
+    "productivity/grill-me",
+    "productivity/grilling",
+    "productivity/handoff",
+    "productivity/teach",
+    "productivity/to-questionnaire",
+    "productivity/wait-what",
+    "productivity/writing-for-agents",
+    "misc/git-guardrails-claude-code",
+    "misc/migrate-to-shoehorn",
+    "misc/scaffold-exercises",
+    "in-progress/claude-handoff",
+    "in-progress/ea",
+    "in-progress/loop-me",
+    "in-progress/perfect-docs",
+    "in-progress/setup-ts-deep-modules",
+    "in-progress/software-factory",
+    "in-progress/writing-beats",
+    "in-progress/writing-fragments",
+    "in-progress/writing-shape"
+  ],
+  "tags": [
+    "skill",
+    "magpie",
+    "工程规范",
+    "工作流"
+  ],
+  "notes": "收录整仓 skills/ 全部 39 个：engineering 20、productivity 7、misc 3、in-progress 9（上游实验组），deprecated 组为空。原单条记录 grilling、domain-modeling、grill-me、grill-with-docs 已合并删除。magpie Skill 无 CLI add，只能 GUI：Library › Skills → Add from GitHub 填 mattpocock/skills，子目录选 skills，全选 39 个后 Apply；装完在目标仓库跑一次 /setup-matt-pocock-skills。grill-me 依赖 grilling，两者建议同装。"
+}
