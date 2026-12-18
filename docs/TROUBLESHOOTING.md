@@ -138,7 +138,7 @@ Chromium 渲染层的请求另有一套：`x-os-type: Windows`（首字母大写
 
 ### 修复
 
-1. **给插件补发身份头**（fork `C:\sunpuyu\AI\github\opencode-teleagent-auth` 的 `lib\sign.mjs`；若机器上还没有 fork，先 `magpie plugin add <fork 目录>` 按 [TELEAGENT-USAGE.md](TELEAGENT-USAGE.md) 第五节装一遍，别改 `node_modules` 里的拷贝）：
+1. **给插件补发身份头**（改的是本地源码目录 `C:\sunpuyu\AI\github\opencode-teleagent-auth` 的 `lib\sign.mjs`，它由上游 `v0.2.2` + [`docs/patches/opencode-teleagent-auth-0.2.3.patch`](patches/opencode-teleagent-auth-0.2.3.patch) 得到；机器上还没有这份目录就按 [TELEAGENT-USAGE.md](TELEAGENT-USAGE.md) 第五节克隆打补丁再 `magpie plugin add`，别改 `node_modules` 里的拷贝）：
 
    ```js
    // readClientIdentity() 里加一项，默认按桌面端上报

@@ -132,7 +132,8 @@ agent-collect/
 │  └─ lib/{catalog,magpie,direct,dsh,state,doctor,verify,readme}.mjs
 ├─ docs/
 │  ├─ DESIGN.md               # 本文件
-│  └─ ADDING.md               # 新增条目的 5 步速查
+│  ├─ ADDING.md               # 新增条目的 5 步速查
+│  └─ patches/                # ★ 上游开源仓库的改动补丁（不 fork、不入库上游源码）
 ├─ .env.example               # 需要的密钥名（不填值）
 └─ .gitignore
 ```

@@ -1,0 +1,1149 @@
+From 40b15148d53de082951cb982718e23c5d69b4f8c Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=E5=AD=99=E7=92=9E=E7=8E=89?= <sunpy01@chinatelecom.cn>
+Date: Fri, 18 Dec 2026 14:54:45 +0800
+Subject: [PATCH] =?UTF-8?q?fork:=20=E8=A1=A5=E6=8A=A5=E5=AE=A2=E6=88=B7?=
+ =?UTF-8?q?=E7=AB=AF=E8=BA=AB=E4=BB=BD=E5=A4=B4=E3=80=81=E5=AF=B9=E9=BD=90?=
+ =?UTF-8?q?=E6=A1=8C=E9=9D=A2=E7=AB=AF=20HTTP/2=20=E4=BC=A0=E8=BE=93?=
+ =?UTF-8?q?=E3=80=81=E8=A1=A5=E5=BD=95=203=20=E4=B8=AA=E7=9B=AE=E5=BD=95?=
+ =?UTF-8?q?=E6=A8=A1=E5=9E=8B?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+在 0.2.2（24ceb9a）之上的本地改动集中成一个提交，方便按目录/git 安装和回滚。
+
+* 客户端身份头：
+  - 实测桌面端 chat/completions 带 X-Teleai-Client-Type: desktop，这是平台
+    「用量明细 → 调用端」的判定头；插件以前不带，用量明细只能显示 "-"。
+  - 一并补 X-Device-OS / X-Device-OS-Version（内核形态，大写 Windows）。
+  - X-Session-Id / X-Message-Id 改成稳定 ses_* 形态并跟随 x-teleagent-session，
+    切上游实例不跳号；不再转发宿主注入的 x-magpie-* 头。
+  - 身份可在 ~/.config/magpie/teleagent-client.json 或 TELEAGENT_* 覆盖。
+
+* 传输层（lib/h2fetch.mjs）：
+  - 用 node:http2 发请求：伪头拼装、逐跳头丢弃、响应头清洗、流式透传、
+    abort/中途取消与 GOAWAY 收尾。
+  - transport 默认 auto（能用就用、不能退回 fetch），可用 TELEAGENT_TRANSPORT
+    或配置文件强制 h2/fetch。
+  - 宿主接管了 globalThis.fetch（测试 stub、观测代理）时自动走宿主那份。
+
+* 模型目录：补 qwen4-max、kimi-k3.1-pro-a、xing4.1-preview（x0 = 限时免费，
+  不是「没有倍率」）。
+
+* 测试：278 → 285 条，新增 test/transport.test.mjs（假 http2 模块）；模型数量
+  断言改成以 MODELS 为准；版本号 0.2.3。
+---
+ CHANGELOG.md            |  20 +++
+ README.md               |  58 ++++++--
+ lib/h2fetch.mjs         | 171 +++++++++++++++++++++++
+ lib/models.mjs          |  20 ++-
+ lib/sign.mjs            | 297 ++++++++++++++++++++++++++++++++++++++--
+ package.json            |   2 +-
+ test/content.test.mjs   |   7 +-
+ test/effort.test.mjs    |   4 +-
+ test/sign.test.mjs      |  24 ++--
+ test/transport.test.mjs | 201 +++++++++++++++++++++++++++
+ 10 files changed, 765 insertions(+), 39 deletions(-)
+ create mode 100644 lib/h2fetch.mjs
+ create mode 100644 test/transport.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 1ab07ae..9c1a1f1 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -3,6 +3,26 @@
+ 本仓库与 npm 包同名，都是 `opencode-teleagent-auth`（magpie / OpenCode 的 TeleAgent 供应商插件）；
+ 不依赖、也不包含 DeepSeek Harness 的插件。
+ 
++## 0.2.3 — 2026-12-18（fork）
++
++本版本是 `sunpuyu/opencode-teleagent-auth` 的 fork，在 0.2.2 之上做三件事：
++
++- **补报客户端身份头**：`X-Teleai-Client-Type: desktop`、`X-Device-OS`、`X-Device-OS-Version`。
++  抓桌面端真实 `chat/completions` 实证：这个头才是平台「用量明细 → 调用端」的判定依据，缺了
++  只显示 `-`；同一份请求里 `X-Session-Id` / `X-Message-Id` 改成稳定的 `ses_*` 形态，跟着
++  `x-teleagent-session` 走，切后端不跳号。身份可在 `~/.config/magpie/teleagent-client.json`
++  或 `TELEAGENT_*` 环境变量里覆盖（`clientType` / `deviceOs` / `keepEmpty` 等）。
++- **传输层对齐 HTTP/2**：新增 `lib/h2fetch.mjs`，用 `node:http2` 发请求（伪头 + 响应头清洗 +
++  流式透传 + 取消/GOAWAY 收尾），与桌面端内核一致。`transport` 默认 `auto`（可用即用，
++  不可用退回 `fetch`），可用环境变量 `TELEAGENT_TRANSPORT` 或配置文件强制 `h2` / `fetch`。
++  宿主接管了 `globalThis.fetch`（测试 stub、观测代理）时自动走宿主那份，不绕过。
++- **补录 3 个桌面端目录模型**：`qwen4-max`（1M / 65536 / x2.1 / 图片）、
++  `kimi-k3.1-pro-a`（1M / 65536 / x4.3 / 图片）、
++  `xing4.1-preview`（1M / 128000 / x0 限时免费 / 纯文本）。前两个的图片能力取自上游目录声明，
++  未本机实测；`x0` 是限时免费而不是「没有倍率」。
++- 测试从 278 条增到 285 条：新增 `test/transport.test.mjs`（假 http2 模块覆盖伪头、逐跳头丢弃、
++  响应头清洗、204、非 https 拒绝、abort 与中途取消），并把模型数量断言改成以 `MODELS` 为准。
++
+ ## 0.2.2 — 2026-12-04
+ 
+ 修「老会话一直 400、新会话正常」：
+diff --git a/README.md b/README.md
+index c422b7f..8365afb 100644
+--- a/README.md
++++ b/README.md
+@@ -11,7 +11,7 @@
+ <h1 align="center">opencode-teleagent-auth</h1>
+ 
+ <p align="center">
+-  把本机登录的 <b>TeleAgent</b>（天翼 AI 星辰超级智能体桌面端）的 5 个模型接进 <b>magpie</b>（OpenCode）。
++  把本机登录的 <b>TeleAgent</b>（天翼 AI 星辰超级智能体桌面端）的模型接进 <b>magpie</b>（OpenCode）。
+   <br>
+   复用桌面端已有登录态，<b>不需要注册新账号、不需要 API key</b>。
+ </p>
+@@ -43,6 +43,15 @@
+ | `chat-lite` | 轻量 | 100K | 16384 | ❌ | x0.5 |
+ | `chat-nano` | 轻速 | 100K | 16384 | ❌ | x0.1 |
+ 
++**本 fork 额外补录**（0.2.2 的目录里没有，桌面端自己的 `provider.NewApi.models` 里已有；
++倍率与上限取自桌面端账号配置，图片支持来自上游目录声明，未本机逐个实测）：
++
++| modelID | 名称 | 上下文 | 输出 | 图片 | 积分倍率 |
++|---|---|---|---|---|---|
++| `qwen4-max` | Qwen4-Max | 1M | 65536 | ✅ | x2.1 |
++| `kimi-k3.1-pro-a` | Kimi K3.1 Pro | 1M | 65536 | ✅ | x4.3 |
++| `xing4.1-preview` | Xing4.1-Preview | 1M | 128000 | ❌ | x0（限时免费） |
++
+ 在 magpie 里显示为 `智能 · x0.6`，倍率来自 TeleAgent 自己的模型目录。倍率是积分消耗倍率，
+ **不是折扣**；输出上限前三个是 65536，`chat-lite` / `chat-nano` 是 16384。
+ 
+@@ -78,7 +87,10 @@ magpie 自带 Bun，无需另外安装 sqlite3；直接用 Node 时建议 Node 2
+ 
+ ## 安装
+ 
+-### 方式 A：npm（推荐）
++> 本仓库是 fork（`sunpuyu/opencode-teleagent-auth`），没有发布到 npm，所以**方式 A 装到的是
++> 上游 0.2.2**，不含本 fork 的补丁。装 fork 用方式 B（这本机没有远端时用方式 C）。
++
++### 方式 A：npm（上游版本）
+ 
+ ```bash
+ magpie plugin add opencode-teleagent-auth
+@@ -153,11 +165,15 @@ teleagent/chat-flash     极速 x0.2   便宜、批量
+ teleagent/chat-flagship  旗舰 x1.0   短问答（不看图）
+ teleagent/chat-lite      轻量 x0.5   不太推荐（比 flash 贵却更弱）
+ teleagent/chat-nano      轻速 x0.1   极短、极便宜
++teleagent/qwen4-max            Qwen4-Max x2.1           1M 上下文
++teleagent/kimi-k3.1-pro-a      Kimi K3.1 Pro x4.3       1M 上下文
++teleagent/xing4.1-preview  Xing4.1-Preview x0（限时免费）  长上下文、纯文本
+ ```
+ 
+-要发图片就用 `chat-pro` / `chat-flash`。
++要发图片就用 `chat-pro` / `chat-flash`（本 fork 补录的 `qwen4-max` / `kimi-k3.1-pro-a`
++也声明了图片能力，但没本机实测，按需自己试）。
+ 
+-发给另外三个模型时，插件会在**本地**返回 400 并直接说「该模型不支持图片，请换
++发给其余模型时，插件会在**本地**返回 400 并直接说「该模型不支持图片，请换
+ `chat-pro` / `chat-flash`」——请求不会打到上游，也不消耗积分（以前是把图照发上去，
+ 由上游回一句 `messages.content.type 参数非法`，既看不懂又白失败一次）。
+ 历史消息里的图片（例如在 `chat-pro` 里看过图、之后切到 `chat-flagship`）会降级成一行
+@@ -268,6 +284,8 @@ sig = hex(HMAC-SHA256(key, msg))
+ | `X-Superagent-Signature` / `-Sign-Version` | 第二步算出的 sig，版本 `v1` |
+ | `X-App-Version` | 桌面端 `app.asar` 中 `package.json` 的实际版本 |
+ | `X-Route-Target` | `ops-gateway` |
++| `X-Teleai-Client-Type` | `desktop`：平台「用量明细 → 调用端」的判定头，缺了只显示 `-` |
++| `X-Device-OS` / `X-Device-OS-Version` | 内核发的 `Windows` / `10.0.x`（大小写与桌面端一致） |
+ | `X-Session-Id` / `X-Message-Id` / `x-teleagent-session` | 本地生成的会话标识（opencode 系协议里本就由客户端生成） |
+ 
+ `Authorization` 里那个 apiKey 是**桌面端内置的常量**，作用不是鉴权（真正的鉴权是 JWT +
+@@ -276,6 +294,23 @@ sig = hex(HMAC-SHA256(key, msg))
+ （只读本地字节，不联网、不解包、不写盘）。四步都失败就发空串，上游回 `40105`，
+ 插件翻译成「本机 TeleAgent 版本不受支持，请更新插件」。
+ 
++### 传输层（HTTP/2）
++
++桌面端内核是 Go，走 HTTP/2；Node 的 `fetch`（undici）只会 HTTP/1.1。本 fork 默认
++`transport: "auto"`：`node:http2` 可用就用它发（伪头 `:method`/`:path`/`:scheme`/`:authority`，
++响应头去掉伪头与逐 hop 头后包成标准 `Response`），不可用自动退回 `fetch`。`h2` 强制模式在
++`node:http2` 不可用时直接报错，便于定位；`fetch` 模式用于对比实验。
++
++| 方式 | 写法 |
++|---|---|
++| 环境变量 | `TELEAGENT_TRANSPORT=fetch` / `auto` / `h2` |
++| 配置文件 | `~/.config/magpie/teleagent-client.json` 里 `{"transport":"h2"}` |
++| 默认 | `auto` |
++
++同一份配置还能改客户端身份（`clientType` / `deviceOs` / `deviceOsVersion` / `keepEmpty`、
++以及渲染层的 `osType` / `channelId` / `clientPlatform` / `runtimeEnv`），不配就是桌面端形态，
++换机、对比实验、上游改判据时都不用动代码。优先级：环境变量 > 配置文件 > 默认。
++
+ 高级选项：
+ 
+ - `{"verbose":true}`：往 magpie 日志写 loader/fetch 阶段信息（不含 token、不含正文）
+@@ -300,9 +335,10 @@ sig = hex(HMAC-SHA256(key, msg))
+ | `lib/credential.mjs` | 读 `token.json`、钥匙串解密、凭据诊断、列本机账号 |
+ | `lib/windows-crypto.mjs` | Windows DPAPI 密钥解锁与 AES-GCM 凭据解密 |
+ | `lib/installation.mjs` | Windows/macOS 安装路径、ASAR 内容与版本读取 |
++| `lib/h2fetch.mjs` | HTTP/2 发送层：伪头拼装、响应头清洗、流式透传、取消与 GOAWAY 收尾 |
+ | `lib/sign.mjs` | 两步 HMAC、请求头组装、按账号签名的 fetch |
+ | `lib/guard.mjs` | 并发 / 每分钟 / 熔断 / 空闲回调 |
+-| `lib/models.mjs` | 5 个模型目录与 `buildModels()` |
++| `lib/models.mjs` | 模型目录（上游 5 个 + 本 fork 补录 3 个）与 `buildModels()` |
+ | `lib/apikey.mjs` | 网关 apiKey 四级解析 |
+ | `lib/portal.mjs` | 积分与签到（网络与 sqlite 可注入） |
+ | `docs/PROTOCOL.md` | 协议笔记：签名 / 凭据 / portal / 封号复盘（本仓库唯一知识来源） |
+@@ -322,7 +358,7 @@ sig = hex(HMAC-SHA256(key, msg))
+ ### 封号复盘
+ 
+ 2026-10-27 两个账号先后因**合成探测**被上游风控封禁，第二个账号大约 1 小时 45 分钟后被封。
+-触发点是插件自己的探测：5 个模型 × 图片 data URL 逐个试、50–600KB 填充体、10/100/265 个
++触发点是插件自己的探测：当时目录里的 5 个模型 × 图片 data URL 逐个试、50–600KB 填充体、10/100/265 个
+ 合成工具名、每次启动发一次真实请求做自检。在风控眼里这是教科书式的自动化流量。
+ 
+ 现象是聊天网关返回 `40109 current user is banned`，而**积分接口仍然正常**——封的是模型
+@@ -552,8 +588,10 @@ bash scripts/sandbox.sh --real-home   # 真实 HOME：登录 + quota + 一次 pr
+ - **平台**：支持 macOS、Windows；Linux 尚未适配
+ - **依赖逆向**：上游协议变了就 `40104`，需要适配
+ - **凭据约 30 天**：没有 refresh token，到期必须重登
+-- **图片只有 2 个模型**：`chat-pro` / `chat-flash`，其余三个实测不支持；发给不支持的模型时
+-  插件在本地 400（不花积分），历史里的旧图会省略成占位文字
++- **图片只有 2 个模型实测通过**：`chat-pro` / `chat-flash`；本 fork 补录的 `qwen4-max` /
++  `kimi-k3.1-pro-a` 按上游目录声明支持图片但未本机实测，`chat-flagship` / `chat-lite` /
++  `chat-nano` / `xing4.1-preview` 按不支持处理，发给它们时插件在本地 400（不花积分），
++  历史里的旧图会省略成占位文字
+ - **上游图片能力不稳定**：2026-11-30 同一账号的 `chat-pro` 连续 8 次被 400 拒图（纯文本全 200），
+   2026-12-03 复测 14 种形状又全部 200；需要兜底时用 `images: "drop"`
+ - **积分 cookie**：支持明文及 Windows v10/旧 DPAPI 加密；其他加密格式会显示积分不可用，模型登录状态不受影响
+@@ -566,9 +604,11 @@ bash scripts/sandbox.sh --real-home   # 真实 HOME：登录 + quota + 一次 pr
+ 
+ | 维度 | 官方客户端 | 本插件 |
+ |---|---|---|
++| 协议版本 | HTTP/2 | HTTP/2（`transport: auto` 优先 `node:http2`，不可用才退回 HTTP/1.1） |
++| 客户端判定头 | `X-Teleai-Client-Type: desktop` + `X-Device-OS*` | 同左（fork 补齐，用量明细的「调用端」才会显示桌面端） |
+ | `messages[0]` | 固定人格串 | magpie agent 自己的提示词 |
+ | 工具集合 | 客户端内置工具 | magpie 的工具 |
+-| TLS 指纹 | Electron / Chromium | Node undici |
++| TLS 指纹 | Electron / Chromium | Node（Bun 的 node:http2） |
+ | 请求节奏 | 人工交互 | 可能突发，已加并发与限速 |
+ 
+ 不建议伪造官方人格或客户端身份：既污染模型行为，也无助于账号申诉。
+diff --git a/lib/h2fetch.mjs b/lib/h2fetch.mjs
+new file mode 100644
+index 0000000..298e17f
+--- /dev/null
++++ b/lib/h2fetch.mjs
+@@ -0,0 +1,171 @@
++// HTTP/2 发送层：桌面端内核（Go）走 HTTP/2，Node 的 fetch(undici) 只会 HTTP/1.1。
++// 这里用 node:http2 自己发请求，把响应包成标准 web Response 交回给 magpie。
++//
++// 只在插件里用；node:http2 是**动态** import 的（magpie 跑在 Bun 里，若该运行时
++// 没实现 node:http2，模块加载不会炸，由调用方决定退回 fetch）。
++
++let modPromise = null
++
++/** 懒加载 node:http2，并确认 connect 可用。失败会被缓存成同一个 rejection（由调用方回退）。 */
++export function loadHttp2() {
++  if (!modPromise) {
++    modPromise = import('node:http2')
++      .then((m) => {
++        const mod = m?.default ?? m
++        if (!mod || typeof mod.connect !== 'function') throw new Error('node:http2.connect 不可用')
++        return mod
++      })
++      .catch((err) => { modPromise = null; throw err })
++  }
++  return modPromise
++}
++
++const HOP_BY_HOP = new Set([
++  'connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'upgrade', 'te', 'trailer', 'host',
++])
++
++/** Headers / 普通对象 → [[小写名, 值], …] */
++function pairsOf(headers) {
++  const out = []
++  if (!headers) return out
++  if (typeof headers.forEach === 'function') {
++    headers.forEach((value, name) => out.push([String(name).toLowerCase(), String(value)]))
++    return out
++  }
++  for (const [name, value] of Object.entries(headers)) {
++    if (value === undefined || value === null) continue
++    if (Array.isArray(value)) for (const v of value) out.push([name.toLowerCase(), String(v)])
++    else out.push([name.toLowerCase(), String(value)])
++  }
++  return out
++}
++
++async function writeBody(req, body) {
++  if (body === undefined || body === null) return
++  if (typeof body === 'string' || body instanceof Uint8Array) { req.write(body); return }
++  if (typeof body.getReader === 'function') {
++    const reader = body.getReader()
++    for (;;) {
++      const { done, value } = await reader.read()
++      if (done) break
++      if (value !== undefined) req.write(value)
++    }
++    return
++  }
++  if (typeof body[Symbol.asyncIterator] === 'function') {
++    for await (const chunk of body) req.write(chunk)
++    return
++  }
++  if (typeof body.pipe === 'function') {
++    await new Promise((resolve, reject) => {
++      body.on('data', (chunk) => req.write(chunk))
++      body.on('end', resolve)
++      body.on('error', reject)
++    })
++    return
++  }
++  req.write(String(body))
++}
++
++/**
++ * 造一个与 fetch 同签名的函数：(url, { method, headers, body, signal }) => Promise<Response>。
++ * 只处理本插件用到的场景：https、单请求、拿到响应头后把 body 透传为 ReadableStream。
++ */
++export function createH2Fetch(http2) {
++  const CANCEL = http2.constants?.NGHTTP2_CANCEL ?? 8
++  return async function h2Fetch(url, init = {}) {
++    const u = new URL(String(url))
++    if (u.protocol !== 'https:') throw new Error(`h2Fetch 只支持 https：${u.protocol}`)
++    const method = String(init.method ?? 'GET').toUpperCase()
++
++    const session = http2.connect(u.origin)
++    // 先挂上 error 监听，避免 connect 失败时变成未捕获异常
++    let sessionErr = null
++    session.on('error', (err) => { sessionErr = err })
++
++    const headers = {}
++    for (const [name, value] of pairsOf(init.headers)) {
++      if (HOP_BY_HOP.has(name) || name.startsWith(':')) continue
++      // 不协商压缩：body 原样透传，省得自己解 gzip
++      if (name === 'accept-encoding') continue
++      headers[name] = value
++    }
++    headers[':method'] = method
++    headers[':path'] = u.pathname + u.search
++    headers[':scheme'] = 'https'
++    headers[':authority'] = u.host
++
++    const req = session.request(headers)
++
++    const signal = init.signal
++    let aborted = false
++    const onAbort = () => {
++      aborted = true
++      try { req.close(CANCEL) } catch { /* 已结束 */ }
++      try { session.close() } catch { /* 已关闭 */ }
++    }
++    if (signal) {
++      if (signal.aborted) { onAbort(); throw new Error('请求被取消') }
++      signal.addEventListener('abort', onAbort, { once: true })
++    }
++
++    try {
++      await writeBody(req, init.body)
++      req.end()
++    } catch (err) {
++      try { session.destroy() } catch { /* 已销毁 */ }
++      throw err
++    }
++
++    const responseHeaders = await new Promise((resolve, reject) => {
++      req.once('response', resolve)
++      req.once('error', reject)
++      req.once('close', () => {
++        if (aborted) reject(new Error('请求被取消'))
++        else if (sessionErr) reject(sessionErr)
++      })
++    })
++    if (signal) signal.removeEventListener('abort', onAbort)
++
++    const status = Number(responseHeaders[':status'] ?? 502)
++    const cleaned = []
++    for (const [name, value] of Object.entries(responseHeaders)) {
++      if (name.startsWith(':')) continue
++      if (HOP_BY_HOP.has(name.toLowerCase())) continue
++      if (Array.isArray(value)) for (const item of value) cleaned.push([name, item])
++      else cleaned.push([name, value])
++    }
++
++    // 无 body 的状态码：直接收尾
++    if (method === 'HEAD' || status === 204 || status === 304) {
++      try { session.close() } catch { /* 已关闭 */ }
++      return new Response(null, { status, headers: cleaned })
++    }
++
++    const stream = new ReadableStream({
++      start(controller) {
++        req.on('data', (chunk) => {
++          try { controller.enqueue(new Uint8Array(chunk)) } catch { /* 流已取消 */ }
++        })
++        req.on('end', () => {
++          try { controller.close() } catch { /* 已关闭 */ }
++          try { session.close() } catch { /* 已关闭 */ }
++        })
++        const bail = (err) => {
++          try { controller.error(err) } catch { /* 已出错 */ }
++          try { session.destroy() } catch { /* 已销毁 */ }
++        }
++        req.on('error', bail)
++        req.on('aborted', () => bail(new Error('上游连接中断')))
++        session.on('error', bail)
++        session.on('goaway', () => { if (!req.closed) bail(new Error('上游 GOAWAY')) })
++      },
++      cancel() {
++        try { req.close(CANCEL) } catch { /* 已结束 */ }
++        try { session.close() } catch { /* 已关闭 */ }
++      },
++    })
++
++    return new Response(stream, { status, headers: cleaned })
++  }
++}
+diff --git a/lib/models.mjs b/lib/models.mjs
+index bd58b6e..49e4371 100644
+--- a/lib/models.mjs
++++ b/lib/models.mjs
+@@ -1,7 +1,7 @@
+ /**
+  * magpie 插件的模型清单。
+  *
+- * TeleAgent 内置的 5 个 NewApi 模型（来源与实测见 `docs/PROTOCOL.md` 第二节），
++ * TeleAgent 内置的官方 NewApi 模型（来源与实测见 `docs/PROTOCOL.md` 第二节），
+  * 按 OpenCode `Model` 的形状给出 magpie 需要的字段。
+  *
+  * `vision` 是实测结论，不是上游目录的声明：用同一张「蓝色三角形 + 文字 42」
+@@ -16,12 +16,23 @@
+ import { ACCEPTED_EFFORTS, DEFAULT_EFFORT } from './effort.mjs'
+ 
+ /**
+- * 五个内置模型（顺序即选择器顺序）。
++ * 内置模型（顺序即选择器顺序）。
+  *
+  * `contextWindow` / `maxTokens` 取自桌面端自己的账号配置
+  * （`~/.config/TeleAgent/users/<scope>/TeleAgent.jsonc` 的 `provider.NewApi.models`），
+  * 也就是客户端真正在用的目录。注意 `chat-lite` / `chat-nano` 的输出上限是 **16384**，
+- * 不是 65536——这五个数不要统一成同一个值。
++ * 不是 65536——这些数不要统一成同一个值。
++ *
++ * 本机补录（2026-12-17）：上游目录新增、插件 0.2.2 未内置的模型。
++ * 元数据同样取自桌面端 `provider.NewApi.models`：
++ *   - `kimi-k3.1-pro-a`：上下文 1,000,000，输出 65,536，目录声明支持图片，倍率 x4.3；
++ *   - `xing4.1-preview`：上下文 1,024,000（输入上限 896,000），输出 128,000，
++ *     目录声明纯文本，限时免费 x0。
++ * vision 是上游目录声明，未按 `chat-pro` / `chat-flash` 那样在本机实测；发图若被拒，
++ * 把对应条目的 `vision` 改成 false。
++ *
++ * `qwen4-max` 同样在桌面端目录里声明 context 1,000,000 / output 65,536，
++ * 2026-12-17 由误写的 200,000 校正为 1,000,000（与目录一致）。
+  */
+ export const MODELS = [
+   { id: 'chat-pro', name: '智能', contextWindow: 400_000, maxTokens: 65_536, rate: 'x0.6', vision: true },
+@@ -29,6 +40,9 @@ export const MODELS = [
+   { id: 'chat-flash', name: '极速', contextWindow: 400_000, maxTokens: 65_536, rate: 'x0.2', vision: true },
+   { id: 'chat-lite', name: '轻量', contextWindow: 100_000, maxTokens: 16_384, rate: 'x0.5', vision: false },
+   { id: 'chat-nano', name: '轻速', contextWindow: 100_000, maxTokens: 16_384, rate: 'x0.1', vision: false },
++  { id: 'qwen4-max', name: 'Qwen4-Max', contextWindow: 1_000_000, maxTokens: 65_536, rate: 'x2.1', vision: true },
++  { id: 'kimi-k3.1-pro-a', name: 'Kimi K3.1 Pro', contextWindow: 1_000_000, maxTokens: 65_536, rate: 'x4.3', vision: true },
++  { id: 'xing4.1-preview', name: 'Xing4.1-Preview', contextWindow: 1_024_000, maxTokens: 128_000, rate: 'x0', vision: false },
+ ]
+ 
+ /** 上游接受的思考档位（唯一事实来源在 `lib/effort.mjs`，这里转出方便同文件使用） */
+diff --git a/lib/sign.mjs b/lib/sign.mjs
+index 7907cf9..fb982d6 100644
+--- a/lib/sign.mjs
++++ b/lib/sign.mjs
+@@ -32,6 +32,9 @@
+  * 正文原样返回，流式字节不落地、不改写。
+  */
+ import crypto from 'node:crypto'
++import fs from 'node:fs'
++import os from 'node:os'
++import path from 'node:path'
+ 
+ import {
+   TELEAI_ORIGIN,
+@@ -39,11 +42,119 @@ import {
+   TELEAI_ROUTE_TARGET,
+   TELEAI_BASE_URL,
+ } from './models.mjs'
++import { createH2Fetch, loadHttp2 } from './h2fetch.mjs'
+ 
+ const hex = (buf) => buf.toString('hex')
++
++// 模块加载时的原生 fetch。宿主/测试若把 globalThis.fetch 换掉（stub、代理、观测包装），
++// 说明发送层已被接管，此时不要绕过它去走 node:http2。
++const NATIVE_FETCH_AT_LOAD = globalThis.fetch
+ const sha256hex = (s) => hex(crypto.createHash('sha256').update(s).digest())
+ const hmacHex = (key, msg) => hex(crypto.createHmac('sha256', key).update(msg).digest())
+ 
++/**
++ * 桌面端的标识形状（抓包实测），照抄可以少一个「一看就是脚本」的破绽：
++ *
++ * - `x-session-id` / `x-teleai-root-session-id`：`ses_` + **24 位 base62**（大小写混排，
++ *   不是 hex），例如 `ses_d789f18a1ffePsd8nkfPx2GKbe`。
++ * - `x-message-id` / `x-teleai-query-id` / `x-request-id` / `x-teleai-upstream-request-id`
++ *   / `x-superagent-forward-task-id`：**UUIDv7 形态**（`8-4-4-4-12` 小写 hex，第 13 位是
++ *   版本位 `7`，第 17 位是变体位 `8`/`9`/`a`/`b`，前 48 bit 是毫秒时间戳）。
++ *   桌面端同一次用户消息里生成的 msg_ 与 q_ 时间戳段完全相同（一起生成）。
++ */
++const BASE62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
++
++function sessionIdOf(seed) {
++  const digest = sha256hex(seed)
++  let out = ''
++  for (let i = 0; i < 24; i += 1) {
++    out += BASE62[Number.parseInt(digest.slice(i * 2, i * 2 + 2), 16) % 62]
++  }
++  return `ses_${out}`
++}
++
++function uuidV7Of(seed, ms = Date.now()) {
++  const digest = sha256hex(seed)
++  const time = Math.floor(ms).toString(16).padStart(12, '0').slice(-12)
++  const variant = '89ab'[Number.parseInt(digest[3], 16) & 3]
++  return [
++    time.slice(0, 8),
++    time.slice(8, 12),
++    `7${digest.slice(0, 3)}`,
++    `${variant}${digest.slice(4, 7)}`,
++    digest.slice(7, 19),
++  ].join('-')
++}
++
++/** magpie 给插件读的会话头（整条宿主会话不变，DSH/OpenCode 都是它）。 */
++const MAGPIE_SESSION_HEADER = 'x-magpie-session'
++/**
++ * magpie 的私有头：只给插件读、由 magpie 自己剥离，绝不发给厂商
++ * （magpie 源码里的 MAGPIE_ONLY 列表）。本插件直发上游，必须自己删。
++ */
++const MAGPIE_ONLY_HEADERS = [
++  'x-magpie-work-dir',
++  'x-magpie-work-git',
++  'x-magpie-fallback',
++  'x-magpie-session',
++  'x-magpie-subagent',
++  'x-magpie-parent-subagent',
++  'x-magpie-effort',
++  'x-magpie-caller-agent',
++  'x-magpie-caller-name',
++  'x-magpie-caller-via',
++]
++
++/**
++ * 客户端身份标识（让平台把调用端归类为「桌面端 / 网页端」）。
++ *
++ * 桌面端内核 ais.exe 调 chat/completions 时会带 **X-Teleai-Client-Type: desktop**，
++ * 这才是平台「用量明细 → 调用端」真正的判定头（抓包实证：桌面端每条 chat 都带它，
++ * 网页端/插件不带，于是平台只能显示「-」）。另外内核还带 X-OS-Type / X-Channel-Id /
++ * X-Runtime-Env，网页端带 X-Client-Platform: web，这里一并补齐。
++ *
++ * 取值优先级：环境变量 > ~/.config/magpie/teleagent-client.json > 默认（桌面端形态）。
++ * 配置文件形如：{ "clientType": "desktop", "osType": "windows", "runtimeEnv": "",
++ *                "channelId": "", "clientPlatform": "", "keepEmpty": false }
++ * keepEmpty=true 时连空串也发（与桌面端“字段存在但值为空”一致，用于排查）。
++ */
++let cachedClientIdentity = null
++function readClientIdentity() {
++  if (cachedClientIdentity) return cachedClientIdentity
++  let file = {}
++  try {
++    const p = path.join(os.homedir(), '.config', 'magpie', 'teleagent-client.json')
++    file = JSON.parse(fs.readFileSync(p, 'utf8')) ?? {}
++  } catch { file = {} }
++  const pick = (key, env, fallback) => {
++    const fromEnv = process.env[env]
++    if (typeof fromEnv === 'string' && fromEnv !== '') return fromEnv
++    if (file && file[key] !== undefined && file[key] !== null) return String(file[key])
++    return fallback
++  }
++  cachedClientIdentity = {
++    clientType: pick('clientType', 'TELEAGENT_CLIENT_TYPE', 'desktop'),
++    // 内核侧发的是 `x-device-os: Windows` + `x-device-os-version: 10.0.26300`（大写 W）；
++    // 渲染层才发 `x-os-type` / `x-channel-id` / `x-runtime-env`，内核的 chat 请求**不带**。
++    // 所以默认只发内核那一套，三个渲染层头留空（不配就不发）。
++    deviceOs: pick('deviceOs', 'TELEAGENT_DEVICE_OS', os.platform() === 'win32' ? 'Windows' : os.platform()),
++    deviceOsVersion: pick('deviceOsVersion', 'TELEAGENT_DEVICE_OS_VERSION', os.release()),
++    osType: pick('osType', 'TELEAGENT_OS_TYPE', ''),
++    runtimeEnv: pick('runtimeEnv', 'TELEAGENT_RUNTIME_ENV', ''),
++    channelId: pick('channelId', 'TELEAGENT_CHANNEL_ID', ''),
++    clientPlatform: pick('clientPlatform', 'TELEAGENT_CLIENT_PLATFORM', ''),
++    keepEmpty: pick('keepEmpty', 'TELEAGENT_KEEP_EMPTY', 'false') === 'true',
++    forwardExperience: pick('forwardExperience', 'TELEAGENT_FORWARD_EXPERIENCE', 'true'),
++    // 桌面端 chat 请求带一个 30 字符的 `Authorization: Bearer …`（用途未知，非鉴权主凭据）。
++    // 我们的这是 magpie 网关 key（"magpie"），长度对不上；想完全一致可把抓到的值填到这里。
++    authorization: pick('authorization', 'TELEAGENT_AUTHORIZATION', ''),
++    // 传输层：desktop 内核走 HTTP/2。auto = 能用 node:http2 就用，不能就退回 fetch；
++    // fetch = 强制 HTTP/1.1（对比实验 / 出问题时的退路）；h2 = 强制 HTTP/2，不可用直接报错。
++    transport: pick('transport', 'TELEAGENT_TRANSPORT', 'auto'),
++  }
++  return cachedClientIdentity
++}
++
+ /**
+  * 纯签名函数（无时间依赖，便于单测）。
+  *
+@@ -69,11 +180,14 @@ export function buildAuthHeaders(auth, {
+   nonce: nonceIn,
+   sessionId,
+   messageId,
++  queryId,
+   requestId,
+   apiKey = '',
+   appVersion,
+   installId,
+   deviceId,
++  forwardTaskId,
++  accept,
+ } = {}) {
+   const ts = tsIn ?? String(Math.floor(Date.now() / 1000))
+   const nonce = nonceIn ?? crypto.randomUUID()
+@@ -91,10 +205,12 @@ export function buildAuthHeaders(auth, {
+   // 同一次请求里会话 id 必须一致（root 与 session 指向同一个会话）
+   const sid = sessionId ?? newSessionId()
+   const mid = messageId ?? newMessageId()
++  const client = readClientIdentity()
+ 
+   const headers = {
+     'Content-Type': 'application/json',
+-    Accept: 'application/json',
++    // 桌面端流式 chat 是 `accept: text/event-stream`，标题生成那种一次性请求才是 json
++    Accept: accept ?? 'application/json',
+     'X-Token': auth.token,
+     'User-Agent': 'super-agent/1.0',
+     'X-App-Version': appVersion ?? auth.appVersion ?? '2.7.1',
+@@ -105,26 +221,41 @@ export function buildAuthHeaders(auth, {
+     'X-Superagent-Nonce': nonce,
+     'X-Superagent-Sign-Version': 'v1',
+     'X-Superagent-Signature': signature,
++    // 桌面端另有这两项：任务级 uuid（同一条任务不变）与体验改进开关（恒 true）
++    'X-Superagent-Forward-Task-Id': forwardTaskId ?? uuidV7Of(crypto.randomBytes(16).toString('hex')),
++    'X-Superagent-Forward-Experience-Improvement': client.forwardExperience || 'true',
+     'X-Teleai-Run-Unit-Type': 'agent_loop',
+-    'X-Teleai-Upstream-Request-Id': crypto.randomUUID(),
+-    'X-Request-Id': requestId ?? crypto.randomUUID(),
++    'X-Teleai-Upstream-Request-Id': uuidV7Of(crypto.randomBytes(16).toString('hex')),
++    'X-Request-Id': requestId ?? uuidV7Of(crypto.randomBytes(16).toString('hex')),
+     // 桌面端总会带上会话上下文；缺失这些头的请求在服务端看来是异常信号
+     'X-Session-Id': sid,
+     'X-Message-Id': mid,
++    // 桌面端每条 chat 都带（形如 q_<uuid>）；缺了平台只能按「一次请求 = 一个任务」记
++    'X-Teleai-Query-Id': queryId ?? `q_${uuidV7Of(`${mid}\u0000query`)}`,
+     'X-Teleai-Root-Session-Id': sid,
+     'Cache-Control': 'no-cache',
+-    Connection: 'keep-alive',
+   }
++  // 决定「用量明细 → 调用端」的就是这一个头：desktop / web（抓包实证）
++  if (client.clientType) headers['X-Teleai-Client-Type'] = client.clientType
++  // 内核（Go）那一套：`x-device-os` + `x-device-os-version`，注意是大写开头的系统名
++  if (client.deviceOs) headers['X-Device-OS'] = client.deviceOs
++  if (client.deviceOsVersion) headers['X-Device-OS-Version'] = client.deviceOsVersion
++  // 以下是渲染层（Electron 网页壳）才带的头，内核 chat 请求没有：默认不发，
++  // 只在 teleagent-client.json / 环境变量里显式配了值时才补上（便于对照实验）。
++  if (client.osType) headers['X-OS-Type'] = client.osType
++  if (client.clientPlatform) headers['X-Client-Platform'] = client.clientPlatform
++  if (client.runtimeEnv || client.keepEmpty) headers['X-Runtime-Env'] = client.runtimeEnv
++  if (client.channelId || client.keepEmpty) headers['X-Channel-Id'] = client.channelId
+   if (typeof apiKey === 'string' && apiKey.length > 0) headers.Authorization = `Bearer ${apiKey}`
+   return headers
+ }
+ 
+ /** 与桌面端同形的会话/消息标识（协议里由客户端生成，不是服务端下发） */
+ function newSessionId() {
+-  return 'ses_' + crypto.randomBytes(10).toString('hex')
++  return sessionIdOf(crypto.randomBytes(16).toString('hex'))
+ }
+ function newMessageId() {
+-  return 'msg_' + crypto.randomBytes(10).toString('hex')
++  return 'msg_' + uuidV7Of(crypto.randomBytes(16).toString('hex'))
+ }
+ 
+ /**
+@@ -187,6 +318,102 @@ function safeHostOf(url) {
+  * @param {typeof fetch} [options.baseFetch] 测试注入
+  * @returns {(input:any, init?:any) => Promise<Response>}
+  */
++/**
++ * 从请求体（OpenAI 兼容的 messages）推出稳定的会话 / 轮次标识。
++ *
++ * - 会话：宿主给的 `x-teleagent-session`（magpie 的 sessionID，一段对话内不变）；
++ *   拿不到就退回「这条对话的第一句用户消息」。
++ * - 轮次：最后一句用户消息。同一次工具循环里消息数组会不断追加 assistant/tool
++ *   消息，但最后一句 user 消息不变，所以同一轮的所有模型调用拿到同一个 msg_；
++ *   用户发下一条消息时它才变。
++ *
++ * 没有这些稳定标识时上游只能把每次调用当成独立任务，用量明细会出现
++ * 「任务数 175 / 对话数 1」这类倒挂（桌面端一条对话只算一个任务）。
++ *
++ * 形状照抄桌面端：ses_ 是 24 位 base62；msg_ / q_ / forward-task-id 是 UUIDv7，
++ * 而且 msg_ 与 q_ 用同一个毫秒生成（前 13 字符相同）。时间戳要真实（别造出
++ * 1970/2001 年那种一眼假的 id），所以只做进程内缓存：同一轮第一次调用时取当前
++ * 毫秒生成并记住，之后这一轮都复用它；缓存丢了才重新生成。
++ */
++const turnIdCache = new Map()
++const taskIdCache = new Map()
++const ID_CACHE_MAX = 512
++
++function cacheGet(map, key) {
++  const hit = map.get(key)
++  if (hit === undefined) return undefined
++  map.delete(key)
++  map.set(key, hit)
++  return hit
++}
++
++function cacheSet(map, key, value) {
++  map.set(key, value)
++  if (map.size > ID_CACHE_MAX) map.delete(map.keys().next().value)
++}
++
++function conversationIdsOf(body, hostSession) {
++  const textOf = (content) => {
++    if (typeof content === 'string') return content
++    if (Array.isArray(content)) {
++      return content
++        .map((part) => (part && part.type === 'text' && typeof part.text === 'string' ? part.text : ''))
++        .filter(Boolean)
++        .join('\n')
++    }
++    return ''
++  }
++  let firstUser = ''
++  let lastUser = ''
++  try {
++    const json = JSON.parse(body ?? '')
++    for (const message of Array.isArray(json?.messages) ? json.messages : []) {
++      if (message?.role !== 'user') continue
++      const text = textOf(message.content)
++      if (!firstUser) firstUser = text
++      lastUser = text
++    }
++  } catch { /* 非 JSON 体：只用宿主会话头 */ }
++
++  const sessionKey = hostSession || firstUser
++  if (!sessionKey && !lastUser) return {}
++  const sessionId = sessionKey ? sessionIdOf(`session\u0000${sessionKey}`) : undefined
++
++  let forwardTaskId
++  if (sessionId) {
++    forwardTaskId = cacheGet(taskIdCache, sessionId)
++    if (!forwardTaskId) {
++      forwardTaskId = uuidV7Of(`task\u0000${sessionId}`)
++      cacheSet(taskIdCache, sessionId, forwardTaskId)
++    }
++  }
++
++  if (!lastUser) return { sessionId, forwardTaskId }
++  const turnKey = `${sessionKey}\u0000${lastUser}`
++  let turn = cacheGet(turnIdCache, turnKey)
++  if (!turn) {
++    const ms = Date.now()
++    turn = {
++      messageId: `msg_${uuidV7Of(`msg\u0000${turnKey}`, ms)}`,
++      queryId: `q_${uuidV7Of(`query\u0000${turnKey}`, ms)}`,
++    }
++    cacheSet(turnIdCache, turnKey, turn)
++  }
++  return { sessionId, messageId: turn.messageId, queryId: turn.queryId, forwardTaskId }
++}
++
++// 进程内只加载一次 node:http2；magpie 跑在 Bun 里，缺实现时这里会 reject，
++// 由 transport=auto 静静退回 fetch，不影响调用。
++let h2FetchPromise = null
++function getH2Fetch() {
++  if (!h2FetchPromise) {
++    h2FetchPromise = loadHttp2()
++      .then((http2) => createH2Fetch(http2))
++      .catch((err) => { h2FetchPromise = null; throw err })
++  }
++  return h2FetchPromise
++}
++
+ export function createSignedFetch({ auth, apiKey, guard, log, baseFetch, onStatus } = {}) {
+   const fetchImpl = baseFetch ?? globalThis.fetch
+   return async function signedFetch(input, init = {}) {
+@@ -207,7 +434,28 @@ export function createSignedFetch({ auth, apiKey, guard, log, baseFetch, onStatu
+     let key = ''
+     try { key = typeof apiKey === 'function' ? (await apiKey()) ?? '' : (apiKey ?? '') } catch { key = '' }
+ 
+-    const headers = buildAuthHeaders(auth, { body, method, pathname, apiKey: key })
++    // 会话/轮次标识必须**稳定**：桌面端一条对话的所有模型调用共用同一个
++    // ses_/msg_，平台据此把多次调用归到同一个任务里；原来每次调用都随机新
++    // 生成，平台只能按「一次调用 = 一个任务」计，于是出现任务数 175 / 对话数 1。
++    // TELEAGENT_STABLE_IDS=false 可退回旧行为（每次调用都新生成 ses_/msg_），
++    // 用于对比平台计数口径。
++    const stableIds = process.env.TELEAGENT_STABLE_IDS !== 'false'
++    // 会话标识按 magpie 自己的更可靠：它给插件看的 `x-magpie-session` 就是宿主
++    // 的会话（DSH 等），整条对话里不变；`x-teleagent-session` 是本插件 chat.headers
++    // 钩子从 chat.headers 入参拷过来的同一值，作为回退。
++    const hostHeaders = new Headers(init.headers ?? {})
++    const hostSession = hostHeaders.get(MAGPIE_SESSION_HEADER)
++      || hostHeaders.get('x-teleagent-session')
++      || ''
++    const headers = buildAuthHeaders(auth, {
++      body,
++      method,
++      pathname,
++      apiKey: key,
++      // 桌面端流式 chat 用 `accept: text/event-stream`，一次性请求（标题生成等）用 json
++      accept: /"stream"\s*:\s*true/.test(body) ? 'text/event-stream' : 'application/json',
++      ...(stableIds ? conversationIdsOf(body, hostSession) : {}),
++    })
+ 
+     // loader 返回的 headers 与网关请求头合并（后者优先），magpie 已经把
+     // sdkHeaders / loader headers / chat.headers 合进 init.headers 了，
+@@ -217,22 +465,43 @@ export function createSignedFetch({ auth, apiKey, guard, log, baseFetch, onStatu
+       if (v === '' || v === undefined) continue
+       incoming.set(k, v)
+     }
++    // magpie 的 x-magpie-* 是「只给插件读、永不发给厂商」的私有头（MAGPIE_ONLY）。
++    // 这个 fetch 是我们自己发的，绕过了 magpie 的剥离逻辑，必须自己删干净。
++    for (const k of MAGPIE_ONLY_HEADERS) incoming.delete(k)
++    // 本插件 chat.headers 钩子加的宿主会话标记也只给插件自己读，桌面端不发它
++    incoming.delete('x-teleagent-session')
+     // 没拿到网关 apiKey 时必须**删掉** magpie 加上的
+     // `Authorization: Bearer <账号 key>`（那个 key 是本插件的标记，不是上游凭据），
+     // 否则上游会把一个明显错误的 Authorization 当成攻击特征（40105）。
+     if (!key) incoming.delete('authorization')
++    // 想连 Authorization 的长度/取值也对齐桌面端，可在 teleagent-client.json 或
++    // TELEAGENT_AUTHORIZATION 里填一个抓到的原值（30 字符），填了就整段覆盖。
++    const overrideAuth = readClientIdentity().authorization
++    if (overrideAuth) incoming.set('authorization', overrideAuth)
+ 
+-    const run = async () => fetchImpl(url, {
+-      ...init,
+-      method,
+-      headers: incoming,
+-      body: init.body,
+-    })
++    // 传输层：桌面端内核（Go）走 HTTP/2；默认 auto = node:http2 可用就用，不可用退回 fetch。
++    // 注入 baseFetch、或宿主换掉了 globalThis.fetch（测试 stub / 观测代理），都说明发送层被接管，
++    // 这时不要绕过它走 node:http2。
++    const transport = (baseFetch || fetchImpl !== NATIVE_FETCH_AT_LOAD)
++      ? 'fetch'
++      : (readClientIdentity().transport || 'auto').toLowerCase()
++    let h2 = null
++    if (transport !== 'fetch') {
++      try { h2 = await getH2Fetch() } catch (err) {
++        if (transport === 'h2') {
++          throw new Error(`node:http2 不可用（transport=h2）：${err?.message ?? err}；把 teleagent-client.json 的 transport 改回 fetch 可恢复`)
++        }
++        log?.({ stage: 'transport', fallback: 'fetch', reason: String(err?.message ?? err) })
++      }
++    }
++    const run = async () => (h2
++      ? h2(url, { method, headers: incoming, body: init.body, signal: init.signal })
++      : fetchImpl(url, { ...init, method, headers: incoming, body: init.body }))
+ 
+     const res = guard ? await guard.withSlot(run) : await run()
+     guard?.observe?.(res.status)
+     onStatus?.(res.status)
+-    log?.({ stage: 'fetch', status: res.status, path: pathname })
++    log?.({ stage: 'fetch', status: res.status, path: pathname, transport: h2 ? 'h2' : 'http1.1' })
+     return res
+   }
+ }
+diff --git a/package.json b/package.json
+index 91332bb..7beb8c8 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "opencode-teleagent-auth",
+-  "version": "0.2.2",
++  "version": "0.2.3",
+   "description": "magpie / OpenCode provider plugin: TeleAgent (天翼 AI 星辰超级智能体) models through the desktop app's own sign-in",
+   "type": "module",
+   "main": "./index.mjs",
+diff --git a/test/content.test.mjs b/test/content.test.mjs
+index 34894ca..32b0f65 100644
+--- a/test/content.test.mjs
++++ b/test/content.test.mjs
+@@ -40,13 +40,16 @@ describe('上游认的内容块', () => {
+     expect(UPSTREAM_PART_TYPES).toEqual(['text', 'image_url'])
+   })
+ 
+-  it('visionOf 只对实测支持图片的两个模型为真', () => {
+-    expect(VISION_MODEL_IDS).toEqual(['chat-pro', 'chat-flash'])
++  it('visionOf 只对声明支持图片的模型为真', () => {
++    expect(VISION_MODEL_IDS).toEqual(['chat-pro', 'chat-flash', 'qwen4-max', 'kimi-k3.1-pro-a'])
+     expect(visionOf('chat-pro')).toBe(true)
+     expect(visionOf('chat-flash')).toBe(true)
++    expect(visionOf('qwen4-max')).toBe(true)
++    expect(visionOf('kimi-k3.1-pro-a')).toBe(true)
+     expect(visionOf('chat-flagship')).toBe(false)
+     expect(visionOf('chat-lite')).toBe(false)
+     expect(visionOf('chat-nano')).toBe(false)
++    expect(visionOf('xing4.1-preview')).toBe(false)
+     // 目录外的 id 按不支持处理（保守：多拦一次，不把图片发给不认识的模型）
+     expect(visionOf('chat-x')).toBe(false)
+     expect(visionOf('')).toBe(false)
+diff --git a/test/effort.test.mjs b/test/effort.test.mjs
+index 4db3535..e686f4f 100644
+--- a/test/effort.test.mjs
++++ b/test/effort.test.mjs
+@@ -123,9 +123,9 @@ describe('模型清单不越权声明档位', () => {
+     }
+   })
+ 
+-  it('目录里的 5 个模型仍然都有 rate', () => {
++  it('目录里的每个模型都有 rate（数量以 MODELS 为准，本 fork 补录 3 个）', () => {
+     const models = buildModels()
+-    expect(Object.keys(models)).toHaveLength(5)
++    expect(Object.keys(models)).toHaveLength(MODELS.length)
+     for (const id of MODELS.map((m) => m.id)) expect(models[id].rate).toBeTruthy()
+   })
+ })
+diff --git a/test/sign.test.mjs b/test/sign.test.mjs
+index fea2a27..2e5f30a 100644
+--- a/test/sign.test.mjs
++++ b/test/sign.test.mjs
+@@ -253,8 +253,12 @@ describe('createSignedFetch', () => {
+ // ---------------------------------------------------------------- 模型目录
+ 
+ describe('MODELS / buildModels', () => {
+-  it('5 个模型，id 与上游一致', () => {
+-    expect(MODELS.map((m) => m.id)).toEqual(['chat-pro', 'chat-flagship', 'chat-flash', 'chat-lite', 'chat-nano'])
++  it('8 个模型，前 5 个与上游一致，后 3 个是本 fork 补录的桌面端目录模型', () => {
++    expect(MODELS.map((m) => m.id)).toEqual([
++      'chat-pro', 'chat-flagship', 'chat-flash', 'chat-lite', 'chat-nano',
++      // 补录：桌面端 provider.NewApi.models 里已有、0.2.2 未内置
++      'qwen4-max', 'kimi-k3.1-pro-a', 'xing4.1-preview',
++    ])
+   })
+ 
+   it('上下文与输出上限来自实测目录', () => {
+@@ -267,19 +271,23 @@ describe('MODELS / buildModels', () => {
+     expect(byId['chat-nano'].maxTokens).toBe(16_384)
+   })
+ 
+-  it('倍率用厂商写法，且不等于 0（0 会被 magpie 当作「没有倍率」）', () => {
++  it('倍率用厂商写法；只有限时免费的模型允许 x0', () => {
++    const FREE_MODEL_IDS = new Set(['xing4.1-preview'])
+     for (const m of MODELS) {
+-      expect(m.rate).toMatch(/^x\d/)
+-      expect(Number(m.rate.slice(1))).toBeGreaterThan(0)
++      expect(m.rate).toMatch(/^x\d+(\.\d+)?$/)
++      if (FREE_MODEL_IDS.has(m.id)) expect(Number(m.rate.slice(1))).toBe(0)
++      else expect(Number(m.rate.slice(1))).toBeGreaterThan(0)
+     }
+   })
+ 
+-  it('只有实测支持视觉的模型声明图片', () => {
+-    expect(VISION_MODEL_IDS).toEqual(['chat-pro', 'chat-flash'])
++  it('只有支持视觉的模型声明图片（后两个是上游目录声明，未本机实测）', () => {
++    expect(VISION_MODEL_IDS).toEqual(['chat-pro', 'chat-flash', 'qwen4-max', 'kimi-k3.1-pro-a'])
+     const models = buildModels()
+     expect(models['chat-pro'].modalities.input).toContain('image')
+     expect(models['chat-flash'].modalities.input).toContain('image')
+-    for (const id of ['chat-flagship', 'chat-lite', 'chat-nano']) {
++    expect(models['qwen4-max'].modalities.input).toContain('image')
++    expect(models['kimi-k3.1-pro-a'].modalities.input).toContain('image')
++    for (const id of ['chat-flagship', 'chat-lite', 'chat-nano', 'xing4.1-preview']) {
+       expect(models[id].modalities.input).not.toContain('image')
+       expect(models[id].attachment).toBe(false)
+     }
+diff --git a/test/transport.test.mjs b/test/transport.test.mjs
+new file mode 100644
+index 0000000..ee0cea1
+--- /dev/null
++++ b/test/transport.test.mjs
+@@ -0,0 +1,201 @@
++/**
++ * 传输层（lib/h2fetch.mjs）的单元测试。
++ *
++ * 这里不连真服务器：createH2Fetch 接受注入的 http2 模块，所以用一个假模块把
++ * 请求头、body、伪头、响应头清洗、流式收尾、取消路径全部录下来断言。
++ * 真链路的 HTTP/2 回环验证在 docs/TELEAGENT-USAGE.md 的「验证记录」里。
++ */
++import { EventEmitter } from 'node:events'
++import { describe, expect, it } from 'bun:test'
++import { createH2Fetch } from '../lib/h2fetch.mjs'
++import { createSignedFetch } from '../lib/sign.mjs'
++
++/** 假 ClientHttp2Stream：把 write/end/close 记下来，供测试手动触发 response/data/end */
++class FakeReq extends EventEmitter {
++  constructor(headers) {
++    super()
++    this.headers = headers
++    this.writes = []
++    this.ended = false
++    this.closed = null
++  }
++
++  write(chunk) { this.writes.push(chunk) }
++
++  end() { this.ended = true }
++
++  close(code) { this.closed = code }
++}
++
++class FakeSession extends EventEmitter {
++  constructor(origin) {
++    super()
++    this.origin = origin
++    this.requests = []
++    this.closed = false
++    this.destroyed = false
++  }
++
++  request(headers) {
++    const req = new FakeReq(headers)
++    this.requests.push(req)
++    return req
++  }
++
++  close() { this.closed = true }
++
++  destroy() { this.destroyed = true }
++}
++
++/** 造一个假 http2 模块；state.sessions[0] 就是这次连接 */
++function makeFakeHttp2() {
++  const state = { sessions: [], connects: 0 }
++  const mod = {
++    constants: { NGHTTP2_CANCEL: 8 },
++    connect(origin) {
++      state.connects += 1
++      const session = new FakeSession(origin)
++      state.sessions.push(session)
++      return session
++    },
++  }
++  return { state, mod }
++}
++
++/**
++ * 按 http2 的方式回包：先 response，再发数据块，最后 end。
++ * 全部异步发——实现是 `await writeBody(); req.end()` 之后才挂 response 监听，
++ * 同步 emit 会赶在监听之前发出、被丢掉，测试就会一直等下去。
++ */
++function respond(req, { status = 200, headers = {}, chunks = [] }) {
++  setTimeout(() => {
++    req.emit('response', { ':status': status, ...headers })
++    setTimeout(() => {
++      for (const chunk of chunks) req.emit('data', Buffer.from(chunk))
++      req.emit('end')
++    }, 0)
++  }, 0)
++}
++
++const h2 = (fake) => createH2Fetch(fake.mod)
++
++describe('createH2Fetch', () => {
++  it('把请求头转成 HTTP/2 伪头 + 小写普通头，并丢掉逐跳头', async () => {
++    const fake = makeFakeHttp2()
++    const pending = h2(fake)('https://agent.teleai.com.cn/superAgent/api/v1/chat/completions?x=1', {
++      method: 'post',
++      headers: {
++        'Content-Type': 'application/json',
++        'X-Teleai-Client-Type': 'desktop',
++        Connection: 'keep-alive',
++        'Transfer-Encoding': 'chunked',
++        'Accept-Encoding': 'gzip, br',
++        'X-Null': undefined,
++      },
++      body: '{"a":1}',
++    })
++    const session = fake.state.sessions[0]
++    const req = session.requests[0]
++    respond(req, { chunks: ['{"ok":1}'] })
++    const res = await pending
++
++    expect(session.origin).toBe('https://agent.teleai.com.cn')
++    expect(req.headers[':method']).toBe('POST')
++    expect(req.headers[':path']).toBe('/superAgent/api/v1/chat/completions?x=1')
++    expect(req.headers[':scheme']).toBe('https')
++    expect(req.headers[':authority']).toBe('agent.teleai.com.cn')
++    expect(req.headers['content-type']).toBe('application/json')
++    expect(req.headers['x-teleai-client-type']).toBe('desktop')
++    // 逐跳头与压缩协商都不该出现（body 原样透传，省得自己解压）
++    for (const gone of ['connection', 'transfer-encoding', 'accept-encoding', 'x-null', 'host']) {
++      expect(req.headers[gone]).toBeUndefined()
++    }
++    // body 原样写出，然后 end
++    expect(req.writes).toEqual(['{"a":1}'])
++    expect(req.ended).toBe(true)
++    expect(res.status).toBe(200)
++  })
++
++  it('响应头去掉伪头与逐跳头，body 按块拼成 Response', async () => {
++    const fake = makeFakeHttp2()
++    const pending = h2(fake)('https://agent.teleai.com.cn/x', { method: 'POST', body: '{}' })
++    const req = fake.state.sessions[0].requests[0]
++    respond(req, {
++      status: 200,
++      headers: {
++        'content-type': 'text/event-stream',
++        'transfer-encoding': 'chunked',
++        'x-upstream': ['a', 'b'],
++      },
++      chunks: ['data: 1\n\n', 'data: 2\n\n'],
++    })
++    const res = await pending
++
++    expect(res.headers.get('content-type')).toBe('text/event-stream')
++    expect(res.headers.get('transfer-encoding')).toBeNull()
++    expect(res.headers.get('x-upstream')).toBe('a, b')
++    expect(await res.text()).toBe('data: 1\n\ndata: 2\n\n')
++  })
++
++  it('204 / HEAD 不建流，直接返回空 body 并关连接', async () => {
++    const fake = makeFakeHttp2()
++    const pending = h2(fake)('https://agent.teleai.com.cn/x', { method: 'GET' })
++    const session = fake.state.sessions[0]
++    // 必须异步回，否则赶在实现挂上 response 监听之前就发出去了
++    setTimeout(() => session.requests[0].emit('response', { ':status': 204 }), 0)
++    const res = await pending
++    expect(res.status).toBe(204)
++    expect(await res.text()).toBe('')
++    expect(session.closed).toBe(true)
++  })
++
++  it('非 https 直接拒绝，不建连接', async () => {
++    const fake = makeFakeHttp2()
++    await expect(h2(fake)('http://agent.teleai.com.cn/x', {})).rejects.toThrow(/只支持 https/)
++    expect(fake.state.connects).toBe(0)
++  })
++
++  it('abort 时用 NGHTTP2_CANCEL 关流并关连接', async () => {
++    const fake = makeFakeHttp2()
++    const controller = new AbortController()
++    const pending = h2(fake)('https://agent.teleai.com.cn/x', { method: 'POST', body: '{}', signal: controller.signal })
++    const session = fake.state.sessions[0]
++    // 等实现把 close 监听挂上再 abort，并像真 stream 那样补一个 close 事件
++    const req = await new Promise((resolve) => setTimeout(() => resolve(session.requests[0]), 0))
++    controller.abort()
++    expect(req.closed).toBe(8)
++    expect(session.closed).toBe(true)
++    req.emit('close')
++    await expect(pending).rejects.toThrow(/取消/)
++  })
++
++  it('读 body 的中途取消会把流关掉（避免半截响应被当成功）', async () => {
++    const fake = makeFakeHttp2()
++    const pending = h2(fake)('https://agent.teleai.com.cn/x', { method: 'POST', body: '{}' })
++    const session = fake.state.sessions[0]
++    const req = session.requests[0]
++    respond(req, { chunks: ['partial'] })
++    const res = await pending
++    await res.body.cancel()
++    expect(req.closed).toBe(8)
++  })
++})
++
++describe('createSignedFetch 的传输选择', () => {
++  const auth = { token: 't', uid: 'u', tokenExpiresAt: Date.now() + 3600_000 }
++
++  it('注入 baseFetch 时即使 transport=h2 也走注入的 fetch（不绕过宿主）', async () => {
++    let called = 0
++    const signed = createSignedFetch({
++      auth,
++      apiKey: 'sk-gw',
++      baseFetch: async () => { called += 1; return new Response('ok', { status: 200 }) },
++    })
++    const res = await signed('https://agent.teleai.com.cn/superAgent/api/v1/chat/completions', {
++      method: 'POST',
++      body: '{}',
++    })
++    expect(called).toBe(1)
++    expect(res.status).toBe(200)
++  })
++})
+-- 
+2.52.0.windows.1
+

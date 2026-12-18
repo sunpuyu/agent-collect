@@ -5,8 +5,8 @@
 它跟 [TROUBLESHOOTING.md](TROUBLESHOOTING.md) 案例 2、案例 3 是配套关系：那两篇记的是「怎么发现」，这篇记的是「现在的实现是什么样、还差什么没证实」。
 
 - 涉及条目：[opencode-teleagent-auth](../catalog/opencode-teleagent-auth.json)（magpie 供应商插件，复用 TeleAgent 桌面端登录态）
-- 相关：fork 克隆 `C:\sunpuyu\AI\github\opencode-teleagent-auth`（生效文件 `lib\sign.mjs`、`lib\h2fetch.mjs`）。**装法是 `magpie plugin add <该目录>`**（方案 A，见第五节），magpie 按路径引用、不拷贝进 `%USERPROFILE%\.config\magpie\plugins\node_modules\`，所以改 clone 里的文件、重载即生效
-- 实测日期：2026-12-18（TeleAgent 桌面端 3.2.0，插件 fork 0.2.3，上游 npm 仍是 0.2.2）
+- 相关：上游 `anbulang/opencode-teleagent-auth` + 本仓库补丁 [`docs/patches/opencode-teleagent-auth-0.2.3.patch`](patches/opencode-teleagent-auth-0.2.3.patch)（生效文件 `lib\sign.mjs`、`lib\h2fetch.mjs`）。**不打 fork**：克隆上游到本地目录、`git am` 打补丁、再 `magpie plugin add <该目录>`（见第五节），magpie 按路径引用、不拷贝进 `%USERPROFILE%\.config\magpie\plugins\node_modules\`，所以改本地文件、重载即生效
+- 实测日期：2026-12-18（TeleAgent 桌面端 3.2.0，上游 v0.2.2 + 补丁 0.2.3）
 
 ## 一、三列的判定依据
 
@@ -141,17 +141,20 @@ HTTP 版本原本也在这张清单里，现在已对齐：插件默认用 `node
 | 一次用户发送 = 一个对话 | 一次用户发送 = 一个 `msg_` | Agent 内部循环调 LLM 不额外计数 |
 | 内部循环不算 | 最后一句用户消息不变 → `msg_` 不变 | 同上 |
 
-## 五、安装方式（方案 A：装 fork 目录）、开关与重载
+## 五、安装方式（上游 + 补丁，不打 fork）、开关与重载
 
-上游 npm 的 `opencode-teleagent-auth@0.2.2` 不改，改动只在 fork `C:\sunpuyu\AI\github\opencode-teleagent-auth`（版本 0.2.3）。**不要**把补丁再打到 `%USERPROFILE%\.config\magpie\plugins\node_modules\` 那份拷贝上——`magpie plugin add <目录>` 之后 magpie 按路径引用 clone，那份拷贝已经不存在了。
+上游 npm 的 `opencode-teleagent-auth@0.2.2` 不改，改动以补丁形式存在 `docs/patches/opencode-teleagent-auth-0.2.3.patch`。**不要**把改动再打到 `%USERPROFILE%\.config\magpie\plugins\node_modules\` 那份拷贝上——按目录安装之后 magpie 引用的是那份源码目录，plugins 下的拷贝已经不存在了。
 
 ```powershell
-magpie plugin rm opencode-teleagent-auth                      # 只在从 npm 版切过来时做一次
-magpie plugin add C:\sunpuyu\AI\github\opencode-teleagent-auth  # 路径 spec，不复制文件
-magpie plugin --json | Select-String 'opencode-teleagent-auth'  # 看 loaded[].files 是否指向 clone
+git clone https://github.com/anbulang/opencode-teleagent-auth.git C:\sunpuyu\AI\github\opencode-teleagent-auth
+git -C C:\sunpuyu\AI\github\opencode-teleagent-auth checkout v0.2.2
+git -C C:\sunpuyu\AI\github\opencode-teleagent-auth am <本仓库>\docs\patches\opencode-teleagent-auth-0.2.3.patch
+magpie plugin rm opencode-teleagent-auth                        # 只在从 npm 版切过来时做一次
+magpie plugin add C:\sunpuyu\AI\github\opencode-teleagent-auth   # 路径 spec，不复制文件
+magpie plugin --json | Select-String 'opencode-teleagent-auth'    # 看 loaded[].files 是否指向该目录
 ```
 
-升级路径变成 `git -C C:\sunpuyu\AI\github\opencode-teleagent-auth pull` + 重载，不再被 `magpie plugin update` 覆盖；上游发新版时把 fork rebase 到新 tag 再装。
+升级路径：拉上游新 tag → 尝试 `git am` 同一份补丁（补丁钉在 `v0.2.2`，冲突要手工解）→ 重载；`magpie plugin update` 不再覆盖它。生成/验证补丁的规矩见 [patches/README.md](patches/README.md)。
 
 - `TELEAGENT_STABLE_IDS=false`：退回「每次调用都随机生成 `ses_`/`msg_`」的旧行为，用于对比平台计数口径。
 - `transport: "fetch"`（或 `TELEAGENT_TRANSPORT=fetch`）：把发送层退回 HTTP/1.1；`transport: "h2"` 则钉死 HTTP/2，连不上就报错，适合验证。
@@ -180,7 +183,7 @@ magpie plugin ls      # 确认 opencode-teleagent-auth … on
 - 用量明细的分页/查询接口没有拿到（portal 走 cookie 鉴权，cookie 库被桌面端独占锁住，`magpie tool teleagent_points` 同样读不到），所以无法程序化回读核对。
 - **报文对齐的实际效果没有验证**：头、id 形状、HTTP/2 已经与桌面端一致，但后台会不会因此把流量认成官方 App（而不是只看 `x-teleai-client-type` 判个「桌面端」），只能看平台侧后续表现；TLS 指纹、body 结构仍未对齐（见第三节末尾）。
 - 桌面端那个 30 字符 `Authorization` 是什么没有查清（签名鉴权走的是 `x-token` + `x-superagent-signature`，它应该是网关侧的另一套凭据）。要完全一致得把抓到的原值填进 `authorization` 配置。
-- 改动集中在 fork 的三个地方：`lib/sign.mjs`（身份头、稳定标识、传输选择）、新增 `lib/h2fetch.mjs`、`test/` 与文档。方案 A 按路径安装，`magpie plugin update` 不再覆盖它们；代价是 fork 要自己跟上游对齐（升级时 rebase）。
+- 改动集中在三处：`lib/sign.mjs`（身份头、稳定标识、传输选择）、新增 `lib/h2fetch.mjs`、`test/` 与文档，全部以 [`docs/patches/opencode-teleagent-auth-0.2.3.patch`](patches/opencode-teleagent-auth-0.2.3.patch) 形式入库（基线 `v0.2.2`）。按目录安装后 `magpie plugin update` 不再覆盖它们；代价是上游发新版时要重新 `git am`、冲突手工解。
 - 已在实机验证安装生效：`magpie plugin --json` 的 `loaded[].files` 全部指向 clone；经网关发 `teleagent/chat-pro` 得 200（1.69 s，prompt 17 / completion 3）。`xing4.1-preview` 那次返回 503「模型服务繁忙」是上游排队，不是插件问题。
 - 传输层默认 h2 这一点只在代码层论证过：magpie 在加载插件**之前**就把 `globalThis.fetch` 换成了自己的包装（临时探针插件实测），所以 fork 里 `fetchImpl !== NATIVE_FETCH_AT_LOAD` 的守卫不会误判成「宿主注入 fetch」而退回 HTTP/1.1。没能打开插件 verbose 日志（见第五节），因此没有拿到「本次请求用了 h2」的日志行。
 
