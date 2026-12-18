@@ -96,3 +96,139 @@ Select-String "$env:USERPROFILE\.dsh\profiles\*\cordis.patch.yml" -Pattern start
 - **「修过一次」不等于「还在」**：这类修复散在仓库外三处（uv 全局配置、uv 缓存/tools、各宿主 profile 的 MCP 条目），清缓存、换机、重装宿主都会掉。留一份复核清单，复发时先跑它再看别的。
 - **同一个 MCP 在不同宿主的超时字段不一样**：DSH 是 `startupTimeoutMs`（默认 60 秒、`reconnect` 默认开），codex 是 `startup_timeout_sec`，magpie 的 `timeout=` 只写 codex。别以为配了一个宿主就全都有了。
 - 排查顺序：先看进程树/时间线 → 追异常进程的网络连接 → 读宿主与 MCP 客户端的启动阻塞代码 → 逐个排除其他插件嫌疑。
+
+## 案例 2：走 magpie 的 TeleAgent 流量，「调用端」一栏永远是「-」（2026-12-18）
+
+涉及条目：[opencode-teleagent-auth](../catalog/opencode-teleagent-auth.json)（magpie 供应商插件，复用 TeleAgent 桌面端登录态）。
+
+（现状口径、请求头对照与未决问题见 [TELEAGENT-USAGE.md](TELEAGENT-USAGE.md)。）
+
+### 症状
+
+- 用量明细（网页控制台）里，桌面端自己跑的任务 `调用端` 显示「桌面端」。
+- 同一个账号、同一个 token，经 magpie 插件转发出去的请求，那一列永远是「-」。
+- 数据本身没错：任务数、对话数、积分都能正常统计，只是分不清流量来自哪个客户端。
+
+### 排查过程
+
+1. **先找字段名**：网页控制台是 SPA，把它的 `/static/js/index-*.js` 主 bundle 拉下来搜「调用端」，0 命中——列名由服务端下发的枚举渲染，前端没有判定逻辑。
+2. **再翻桌面端 `app.asar`**：`X-Client-Platform: web`、`X-Channel-Id`、`X-Runtime-Env` 只出现在「云实例」相关接口里；`fromRole` 只用于 relay WebSocket（`fromRole: "desktop" | "web"`）。这几个一度是主要嫌疑，实测都与该列无关。
+3. **想直接读服务端字段**：portal 走 cookie 鉴权，cookie 库 `%USERPROFILE%\.local\share\TeleAgent\Partitions\owner%3Av1_public_<uid>\Network\Cookies` 被桌面端独占锁住（复制即 `EBUSY`），插件自带的 `magpie tool teleagent_points` 同样报「读不到积分凭据（cookie）」。这条路走不通。
+4. **抓包**：第一版给 TeleAgent 加 `--proxy-server` 只抓到 Chromium 的请求；内核 `ais.exe` 无视 `HTTPS_PROXY` / `HTTP_PROXY`，直接连上游 IP（`Get-NetTCPConnection` 能看到它直连 `8.133.223.118:443`）。
+5. **改用 hosts + 本地 TLS 终结**：把 `agent.teleai.com.cn` 指到 `127.0.0.1`，本地 Node `http2.createSecureServer` 用自签证书解密后转发上游。这次 Chromium 和 Go 内核的请求全部落盘，内核的 `chat/completions` 头里就有答案。
+
+### 根因
+
+平台按请求头 **`x-teleai-client-type`**（`desktop` / `web`）判定调用端，缺失就落成「-」。插件只发了签名类请求头（`X-Superagent-*`、`X-Teleai-Run-Unit-Type` 等），一个客户端身份头都没发——桌面端内核发的 `X-OS-Type`、`X-Runtime-Env`、`X-Channel-Id` 插件同样一个没带。
+
+桌面端内核（UA `super-agent/1.0`）调 `POST /superCowork/sapi/api/v1/chat/completions` 时的身份相关头：
+
+| 头 | 桌面端实测值 |
+| --- | --- |
+| `x-teleai-client-type` | `desktop`（就是它决定「调用端」列） |
+| `x-app-version` | `3.2.0` |
+| `x-device-os` / `x-device-os-version` | `Windows` / `10.0.26300` |
+| `x-route-target` | `ops-gateway` |
+| `x-superagent-device-id` / `x-superagent-install-id` | 本机设备 / 安装 id |
+| `x-superagent-sign-version` / `x-superagent-signature` / `x-superagent-nonce` / `x-superagent-timestamp` | `v1` / HMAC / 每次新值 |
+| `x-teleai-run-unit-type` | `agent_loop`（标题生成那条是 `title_generation`） |
+| `accept` / `user-agent` | `text/event-stream` / `super-agent/1.0` |
+
+Chromium 渲染层的请求另有一套：`x-os-type: Windows`（首字母大写）、`x-runtime-env:`（空）、`x-channel-id:`（空）、`x-timestamp`、`x-nonce`，UA 里带 `TeleAgent/3.2.0`。
+
+### 修复
+
+1. **给插件补发身份头**（fork `C:\sunpuyu\AI\github\opencode-teleagent-auth` 的 `lib\sign.mjs`；若机器上还没有 fork，先 `magpie plugin add <fork 目录>` 按 [TELEAGENT-USAGE.md](TELEAGENT-USAGE.md) 第五节装一遍，别改 `node_modules` 里的拷贝）：
+
+   ```js
+   // readClientIdentity() 里加一项，默认按桌面端上报
+   clientType: pick('clientType', 'TELEAGENT_CLIENT_TYPE', 'desktop'),
+   // buildAuthHeaders() 里，紧跟 readClientIdentity() 之后
+   if (client.clientType) headers['X-Teleai-Client-Type'] = client.clientType
+   ```
+
+   想显示成「网页端」就改 `%USERPROFILE%\.config\magpie\teleagent-client.json` 为 `{ "clientType": "web" }`，或设环境变量 `TELEAGENT_CLIENT_TYPE=web`。
+2. **重载插件**（身份缓存在进程内，不重载不生效）：
+
+   ```powershell
+   magpie plugin off opencode-teleagent-auth
+   magpie plugin on opencode-teleagent-auth
+   magpie plugin ls          # 确认 opencode-teleagent-auth … on
+   ```
+
+**这是打在 `node_modules` 里的本地补丁，`magpie plugin update` 会覆盖**，升级后要按上面的 diff 重打一遍（见 `notes` 里的同类提醒）。
+
+### 验证
+
+- 单测式核对：用假 auth 调 `buildAuthHeaders()`，输出里应有 `X-Teleai-Client-Type: "desktop"`，且 `X-OS-Type: "windows"` 仍在。
+- 端到端：用走 magpie 的客户端发一条消息，刷新用量明细看**新记录**的「调用端」。历史记录不会回填，既往的「-」会一直留着。
+
+### 可复现的抓包套路（下次遇到「服务端认不出客户端」照抄）
+
+1. `openssl` 生成 CA + 目标域名的叶子证书；用 `certutil -user -f -addstore Root ca.crt` 入信任区（`Import-Certificate -CertStoreLocation Cert:\CurrentUser\Root` 会报「UI is not allowed」，certutil 静默可用）。
+2. 提权改 `%SystemRoot%\System32\drivers\etc\hosts`，把目标域名指向 `127.0.0.1`（先备份）。
+3. 本地起 `http2.createSecureServer({ allowHTTP1: true })` 监听 443，解密后转发真实上游 IP，顺手把请求头/请求体落盘。
+4. 两个必修坑：转发请求头必须过滤 `:` 开头的伪头与 `connection` / `keep-alive` / `transfer-encoding` / `upgrade`（否则 `ERR_INVALID_HTTP_TOKEN: Header name must be a valid HTTP token [":method"]`）；回写响应头同样要过滤（否则 `ERR_HTTP2_INVALID_CONNECTION_HEADERS`）。
+5. 收工清理：删 hosts 那条、`certutil -user -delstore Root <CA 名>`、停本地服务、**删掉含 token 的抓包文件**。
+
+### 可复用的经验
+
+- **「调用端 / 客户端类型」这类列，判定依据几乎总是某个自定义请求头**（这里是 `x-teleai-client-type`），前端 bundle 里搜中文列名一定搜不到，别在前端浪费时间。
+- **Electron 应用有两套流量**：渲染进程（Chromium，认 `--proxy-server` / 系统代理）和内核（Go/Node 子进程，往往直连 IP、无视代理环境变量）。只抓渲染层会得出「这个头根本不存在」的错误结论；要抓内核只能上 hosts 重定向 + TLS 终结。
+- **复制 Chromium cookie 库前先确认应用没在跑**：桌面端独占锁会让 `copyFileSync` 直接 `EBUSY`，`[System.IO.File]::Open` 共享读也一样。
+- **桌面端头的大小写是线索**：渲染层 `X-OS-Type: Windows`（大写 W），内核侧其它头全小写——同一个平台里两套代码各写各的，对照时别被大小写误导。
+- **补丁要连「怎么验证、会怎么丢」一起记**：`node_modules` 补丁在插件升级时必丢，所以本次同时写进了 catalog 的 `notes`，升级后按 `notes` 复检。
+
+## 案例 3：走 magpie 时「任务数」远大于「对话数」（2026-12-18）
+
+涉及条目：[opencode-teleagent-auth](../catalog/opencode-teleagent-auth.json)。
+
+（现状口径与「对话数是否真按 `msg_` 计」的未决点见 [TELEAGENT-USAGE.md](TELEAGENT-USAGE.md)。）
+
+### 症状
+
+同一个账号的用量明细里，桌面端直连的行是「任务数 8 / 对话数 17」「5 / 13」「2 / 4」——任务数始终不超过对话数；
+经 magpie 的行则是「任务数 830 / 对话数 1」「175 / 1」，任务数量级完全不对，等于把每一次模型调用都算成了一次任务。
+
+### 排查过程
+
+1. **先看桌面端到底怎么标识一次对话**：内核每条 chat 都带 `x-session-id`（`ses_…`）、`x-message-id`（`msg_…`）、`x-teleai-query-id`（`q_…`）。
+2. **对照同一次用户消息里的两条调用**（主循环 `agent_loop` 与标题生成 `title_generation`）：`x-session-id`、`x-message-id`、`x-teleai-query-id` 三条**完全相同**，只有 `x-request-id`、`x-teleai-upstream-request-id` 每次不同。也就是说：桌面端「一条用户消息引发的所有模型调用」共用一组会话/消息标识，服务端才能把它们归成同一个任务。
+3. **查插件实际发的值**：`createSignedFetch()` 调 `buildAuthHeaders(auth, { body, method, pathname, apiKey })`，**没有传** `sessionId` / `messageId`，于是两者每次都走 `newSessionId()` / `newMessageId()` 随机生成——上游看到的是「每条调用都是一段全新对话、一个全新任务」。
+4. **确认 magpie 其实给了稳定会话**：`chat.headers` 钩子的入参里有 `chatInput.sessionID`（一段对话内不变），插件只把它写进 `x-teleagent-session`（原本只给图片降级用），从没用于上游的 `ses_`。magpie 的 `message.id` 是空串，没有现成的轮次 id。
+
+### 根因
+
+会话/消息标识**每条调用都随机**，上游无法把同一段对话里的多次模型调用聚合，只能按「一次调用 = 一个任务」计费记量，于是任务数爆炸、对话数仍是 1。
+
+### 修复
+
+`lib/sign.mjs` 里新增 `conversationIdsOf(body, hostSession)`，在 `createSignedFetch()` 里算好再传给 `buildAuthHeaders()`：
+
+- **会话**：优先用 magpie 给插件读的 `x-magpie-session`（宿主会话 id，见下文实证），其次用本插件 `chat.headers` 钩子写入的 `x-teleagent-session`；都拿不到才退回**第一句用户消息**。→ `ses_` + `sha256(会话键)`
+- **轮次**：用**最后一句用户消息**做指纹。工具循环里消息数组会不断追加 assistant/tool 消息，但最后一句 user 消息不变，所以同一轮的所有调用拿到同一个 `msg_`；用户发下一条消息才变。→ `msg_` + `sha256(会话键 ‖ 轮次键)`
+- **查询 id**：`x-teleai-query-id` 跟着 `msg_` 派生（桌面端本来就有这个头，插件之前没发）。
+
+`x-request-id` / `x-teleai-upstream-request-id` 仍然每次随机（这两条桌面端也是每次不同）。
+
+回退开关：`TELEAGENT_STABLE_IDS=false` 时退回旧的「每次随机」行为，用于对比两种口径。
+
+顺带一个必须做的收尾：magpie 的 `x-magpie-*` 头（`MAGPIE_ONLY`）是**只给插件读、由 magpie 自己剥离、永不发给厂商**的私有头。本插件的 `createSignedFetch()` 自己直接 `fetch` 上游，绕过了 magpie 的剥离，所以要在发出前把这一组头删干净；否则宿主的会话 id、工作目录、caller 信息会被一起送到 TeleAgent。
+
+```powershell
+magpie plugin off opencode-teleagent-auth
+magpie plugin on opencode-teleagent-auth
+```
+
+### 验证
+
+- 单测（假 auth + 假 `baseFetch`）：同一轮的两次调用 `ses_`/`msg_`/`q_` 全相同、`x-request-id` 不同；下一轮 `ses_` 不变而 `msg_` 变；不同会话的 `ses_` 不同；不传 id 直接调 `buildAuthHeaders()` 时仍能自动生成。
+- 端到端：经 magpie 网关发一条真实请求，200 且 `usage.jsonl` 正常记账（插件重载后才会走新代码）。
+- 宿主会话来源实证：`~/.config/magpie/usage.jsonl` 每条都记 `session` 字段，同一段 DSH 会话的几十次请求里它恒定（如 `session-7ffba49a-…`），且调用方带 `x-magpie-session` 时 magpie 直接采用该值。所以「一个会话 = 一个 `ses_`」在 DSH 下是成立的，上下文压缩导致首句用户消息消失也不会漂。
+- **平台计数要用新记录看**：同一天的汇总行会继续累加，历史行不会重算；判断标准是「一条对话多轮之后，任务数还会不会随每条模型调用 +1」。
+
+### 可复用的经验
+
+- **「一次调用被算成一个任务」几乎总是客户端标识不稳**：先找服务端认可的会话/消息头，看同一次用户消息里的多条请求是不是共用它们，再比对自己发的是不是每次都随机。
+- **工具循环里的连续请求要靠「最后一句用户消息」判定轮次**，不要用消息数组长度或整段 body 做指纹——那些在循环里每次都变。
+- 这类改动会改变**计费/统计口径**，务必留开关（本次是 `TELEAGENT_STABLE_IDS`），发现口径不对能立刻退回。
