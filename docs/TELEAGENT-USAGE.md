@@ -88,6 +88,9 @@ if (client.channelId || client.keepEmpty) headers['X-Channel-Id'] = client.chann
 - **轮次键**：请求里**最后一句用户消息**。工具循环里消息数组会不停追加 assistant/tool 消息，但最后一句 user 消息不变，所以同一轮的所有调用共用同一个 `msg_`；用户发下一条消息才变。
 - **为什么用进程内缓存**：UUIDv7 的前 48 bit 是毫秒时间戳，如果每次都用 `Date.now()` 现算，`msg_` 每轮内就会变（破坏稳定性）；如果拿哈希硬凑时间戳，又会造出 1970 年那种一眼假的 id。折中：同一轮**第一次**调用时取当前毫秒生成并记住，这一轮后续调用复用（`turnIdCache` / `taskIdCache`，各限 512 条 LRU）。缓存丢了只会让 id 换一个，不影响语义。
 - `x-request-id` / `x-teleai-upstream-request-id` 仍然每次随机（桌面端也是每次不同，这两个不是统计口径），只是形状改成 UUIDv7。
+- **附带请求（会话标题生成）不新开消息**：宿主给会话起标题时会**另发**一条 `chat/completions`（body 里只有一条 user 消息，内容是「Generate the session title from this JSON array of human messages: …」）。它落在轮次键上就是另一轮，会多拿一个 `msg_`；平台按 `msg_` 记「对话数」，于是一轮问答被记成两条对话（2026-12-18 抓包实证：一轮 = 3 个请求，标题那条 `msg_` 与正式请求不同）。`auxRequestTypeOf()` 认出这种请求（**只有一条 user 消息**，且同时含「标题」与「会话/消息」字样）后：复用本会话最近一次正式请求的 `msg_`/`q_`，并把 `x-teleai-run-unit-type` 改成 `title_generation`（桌面端同形）。本会话还没有正式请求时，同会话的附带请求共用一个由会话 id 派生的固定 `msg_`——这个值必须缓存，UUIDv7 带毫秒时间戳，同一 seed 两次算出来并不相同。
+
+**诊断开关**：`%USERPROFILE%\.config\magpie\teleagent-ids.jsonl` **存在**时，插件每个请求追加一行标识事实（宿主会话头、轮次键指纹、末条用户消息前 72 字、消息条数、最终发出的 `ses_`/`msg_`/`q_`、`run-unit-type`、`aux`）。判断「一轮到底发了几个请求、标识有没有变」只能靠它；删掉文件即关闭。
 
 **为什么会话键要用 `x-magpie-session`**：`%USERPROFILE%\.config\magpie\usage.jsonl` 每条请求都记 `session` 字段，同一段 DSH 会话的几十次请求里恒定（如 `session-7ffba49a-…`），且调用方自带 `x-magpie-session` 时 magpie 直接采用该值。比「首句用户消息」可靠——上下文压缩可能把首句挤掉，那会让会话 id 中途漂移。
 
@@ -114,7 +117,7 @@ if (client.channelId || client.keepEmpty) headers['X-Channel-Id'] = client.chann
 | `x-device-os` / `x-device-os-version` | `Windows` / `10.0.26300` | 同 | ✅ |
 | `x-route-target` | `ops-gateway` | 同 | ✅ |
 | `x-teleai-client-type` | `desktop` | 同 | ✅ |
-| `x-teleai-run-unit-type` | `agent_loop` | 同 | ✅ |
+| `x-teleai-run-unit-type` | `agent_loop` | 同（标题生成那条发 `title_generation`） | ✅ |
 | `x-session-id` / `x-teleai-root-session-id` | `ses_`+24 位 base62 | 同形状 | ✅ |
 | `x-message-id` / `x-teleai-query-id` | UUIDv7，同一毫秒 | 同形状 | ✅ |
 | `x-request-id` / `x-teleai-upstream-request-id` | UUIDv7 | 同形状 | ✅ |
@@ -176,10 +179,12 @@ magpie plugin ls      # 确认 opencode-teleagent-auth … on
 - 端到端：经 `http://127.0.0.1:3425/v1` 发一条真实 `teleagent/chat-pro` 请求，200 且 `usage.jsonl` 正常记账。
 - 传输层：`transport: "h2"` 下同一地址同步请求 200（1.9 s）且 SSE 正常（26 行、逐字增量、末行 `[DONE]`），说明 Bun 的 `node:http2` 可用、流式桥接没丢数据；`node` 里单独验证过无 token 直连上游返回 `401 invalid token`（ALPN 握手与伪头正常）。
 - 平台侧只能看**新记录**：同一天的汇总行会继续累加，历史行不重算。判断标准是「一条对话多轮之后，任务数还会不会随每条模型调用 +1」。
+- 附带请求：同一会话下先发一条正式请求、再发一条标题生成请求（探针脚本带同一个 `x-magpie-session`），诊断日志里两行 `msg_`/`q_` **完全相同**，第二行 `unit=title_generation`、`aux=title_generation`；`test/ids.test.mjs` 6 例覆盖「工具来回共用一个 `msg_`」「新问题换 `msg_`」「标题复用上一轮 `msg_`」「标题先生成时同会话固定」「回退 `x-teleagent-session`」。
 
 ## 七、尚未证实 / 已知缺口
 
 - **「对话数」的实际口径没有实证**。历史数据是反证：会话/消息 id 全随机时显示的是「175 任务 / 1 对话」，如果平台按 `x-message-id` 去重计对话，那时应该是 175。所以平台很可能只对它能认出的「真实会话」计对话，插件流量未必被算进去。现在的实现是**把标识按语义对齐**（会话→任务、轮次→对话），显示结果需要实测：用 teleagent 模型跑一个 10 轮新会话，次日在用量明细看新行是否为 `1 任务 / 10 对话`。
+- **附带请求算不算对话，平台侧还没证实**。插件现在既不新开 `msg_`、又标了 `title_generation`，两种口径下都不该再加一条；但「平台是否按 `run-unit-type` 排除标题请求」只能靠新记录观察。
 - 用量明细的分页/查询接口没有拿到（portal 走 cookie 鉴权，cookie 库被桌面端独占锁住，`magpie tool teleagent_points` 同样读不到），所以无法程序化回读核对。
 - **报文对齐的实际效果没有验证**：头、id 形状、HTTP/2 已经与桌面端一致，但后台会不会因此把流量认成官方 App（而不是只看 `x-teleai-client-type` 判个「桌面端」），只能看平台侧后续表现；TLS 指纹、body 结构仍未对齐（见第三节末尾）。
 - 桌面端那个 30 字符 `Authorization` 是什么没有查清（签名鉴权走的是 `x-token` + `x-superagent-signature`，它应该是网关侧的另一套凭据）。要完全一致得把抓到的原值填进 `authorization` 配置。
@@ -189,5 +194,5 @@ magpie plugin ls      # 确认 opencode-teleagent-auth … on
 
 ## 八、相关
 
-- 排查过程与抓包套路：[TROUBLESHOOTING.md](TROUBLESHOOTING.md) 案例 2（调用端）、案例 3（任务数/对话数）
+- 排查过程与抓包套路：[TROUBLESHOOTING.md](TROUBLESHOOTING.md) 案例 2（调用端）、案例 3（任务数/对话数）、案例 4（一轮被算成两条对话）
 - 条目备注：[catalog/opencode-teleagent-auth.json](../catalog/opencode-teleagent-auth.json) 的 `notes` ⑦ ⑧

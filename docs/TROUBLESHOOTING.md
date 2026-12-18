@@ -232,3 +232,51 @@ magpie plugin on opencode-teleagent-auth
 - **「一次调用被算成一个任务」几乎总是客户端标识不稳**：先找服务端认可的会话/消息头，看同一次用户消息里的多条请求是不是共用它们，再比对自己发的是不是每次都随机。
 - **工具循环里的连续请求要靠「最后一句用户消息」判定轮次**，不要用消息数组长度或整段 body 做指纹——那些在循环里每次都变。
 - 这类改动会改变**计费/统计口径**，务必留开关（本次是 `TELEAGENT_STABLE_IDS`），发现口径不对能立刻退回。
+
+## 案例 4：一轮问答被算成两条对话——宿主「顺手发」的标题生成请求（2026-12-18）
+
+涉及条目：[opencode-teleagent-auth](../catalog/opencode-teleagent-auth.json)。承接案例 3（标识已按语义对齐）。
+
+### 症状
+
+案例 3 修完之后，「任务数」不再爆炸，但「对话数」还是比实际轮数多——一轮问答稳定多出一条。
+
+### 排查过程
+
+1. **先别猜，把一轮里的每个请求打出来**：在 `lib/sign.mjs` 加了个诊断开关（`%USERPROFILE%\.config\magpie\teleagent-ids.jsonl` 存在时才写），每个请求记一行：宿主会话头、轮次键指纹、末条用户消息前 72 字、消息条数、最终发出的 `ses_`/`msg_`/`q_`、`run-unit-type`。
+2. **让宿主真跑一轮带工具的问题**（DSH 里切到 teleagent 模型），日志立刻现形：**一轮 = 3 个请求**。
+
+   ```
+   1 ses=ses_syqyv… msg=msg_01a28853-946f-71ab-888e-0d456aaba701 lastRole=user msgs=2 users=1
+     head=[Generate the session title from this JSON array of human messages: [{"se]
+   2 ses=ses_syqyv… msg=msg_01a28853-9680-7979-9e5d-df9427cfbcd6 lastRole=user msgs=7 users=6
+     head=[<acp tokens="158" …] MN]
+   3 ses=ses_syqyv… msg=msg_01a28853-9680-7979-9e5d-df9427cfbcd6 lastRole=tool msgs=9 users=6
+   ```
+
+   第 2、3 条（工具来回）共用同一个 `msg_`，说明轮次键本身是对的；第 1 条是**宿主给会话起标题**时另发的请求，它的 `msg_` 与正式请求不同 → 平台按 `msg_` 记「对话数」时多算一条。
+3. **对照桌面端**：桌面端同一次用户消息下，标题生成那条 `agent_loop` 之外还带 `x-teleai-run-unit-type: title_generation`，并且三条标识与主循环**完全相同**。插件的 `buildAuthHeaders()` 把这个头写死成 `agent_loop`，等于把「顺手发」的请求也报成了正式对话。
+
+### 根因
+
+两类问题叠加：① 附带请求（标题生成）走了轮次键，多生成一个 `msg_`；② 插件把 `x-teleai-run-unit-type` 恒发 `agent_loop`，服务端没有线索把它同正文请求区分开。
+
+### 修复
+
+`lib/sign.mjs`：
+
+- `auxRequestTypeOf(userCount, lastUser)`：**只有一条 user 消息**、且同时命中「标题」与「会话/消息」两类词才认成 `title_generation`（用户自己让 agent「给文章起个标题」不会误判）。
+- 认出来的请求**不新开消息**：复用本会话最近一次正式请求的 `msg_`/`q_`（`sessionLastIdCache`）。本会话还没有正式请求时（标题常比正文先发），用会话 id 派生一个固定值并**缓存**——UUIDv7 的时间戳取自当前毫秒，同一 seed 两次算出来并不相同，不缓存就白搭。
+- 同时把该请求的 `X-Teleai-Run-Unit-Type` 发成 `title_generation`，与桌面端同形。
+
+### 验证
+
+- 单测：`test/ids.test.mjs` 6 例（工具来回共用一个 `msg_`；新问题换 `msg_`；标题复用上一轮 `msg_` 且 `unit=title_generation`；标题先生成时同会话固定；回退 `x-teleagent-session`；`auxRequestTypeOf` 的边界）。
+- 端到端（同一 `x-magpie-session` 下先正文后标题）：诊断日志两行 `msg_`/`q_` 相同，第二行 `unit=title_generation aux=title_generation`，两次都 200。
+- 平台侧仍要看**新记录**：一轮多轮对话之后，「对话数」应当等于轮数，而不是两倍。
+
+### 可复用的经验
+
+- **「一轮 = 几个请求」必须能被观测**，否则只能靠猜。给客户端加一个「文件存在才写」的诊断日志，比反复改代码去 printf 省事得多，事后还能留作回归工具。
+- **宿主会发辅助请求**（标题生成、压缩摘要等）。这些请求在轮次指纹上和正式请求长得完全一样，只能靠 body 特征或宿主标识区分；认出来后要么复用标识、要么用协议里的专用 `run-unit-type` 标出去，别让它污染统计口径。
+- **凡是「派生 id + 缓存」的组合，都要问一句派生函数是不是纯函数**。UUIDv7 带当前毫秒，看起来像纯函数，其实不是。

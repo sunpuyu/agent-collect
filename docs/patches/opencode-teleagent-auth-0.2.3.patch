@@ -1,11 +1,11 @@
 From 40b15148d53de082951cb982718e23c5d69b4f8c Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?=E5=AD=99=E7=92=9E=E7=8E=89?= <sunpy01@chinatelecom.cn>
 Date: Fri, 18 Dec 2026 14:54:45 +0800
-Subject: [PATCH] =?UTF-8?q?fork:=20=E8=A1=A5=E6=8A=A5=E5=AE=A2=E6=88=B7?=
- =?UTF-8?q?=E7=AB=AF=E8=BA=AB=E4=BB=BD=E5=A4=B4=E3=80=81=E5=AF=B9=E9=BD=90?=
- =?UTF-8?q?=E6=A1=8C=E9=9D=A2=E7=AB=AF=20HTTP/2=20=E4=BC=A0=E8=BE=93?=
- =?UTF-8?q?=E3=80=81=E8=A1=A5=E5=BD=95=203=20=E4=B8=AA=E7=9B=AE=E5=BD=95?=
- =?UTF-8?q?=E6=A8=A1=E5=9E=8B?=
+Subject: [PATCH 1/2] =?UTF-8?q?fork:=20=E8=A1=A5=E6=8A=A5=E5=AE=A2?=
+ =?UTF-8?q?=E6=88=B7=E7=AB=AF=E8=BA=AB=E4=BB=BD=E5=A4=B4=E3=80=81=E5=AF=B9?=
+ =?UTF-8?q?=E9=BD=90=E6=A1=8C=E9=9D=A2=E7=AB=AF=20HTTP/2=20=E4=BC=A0?=
+ =?UTF-8?q?=E8=BE=93=E3=80=81=E8=A1=A5=E5=BD=95=203=20=E4=B8=AA=E7=9B=AE?=
+ =?UTF-8?q?=E5=BD=95=E6=A8=A1=E5=9E=8B?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -1142,6 +1142,367 @@ index 0000000..ee0cea1
 +    })
 +    expect(called).toBe(1)
 +    expect(res.status).toBe(200)
++  })
++})
+-- 
+2.52.0.windows.1
+
+
+From 53162c89d56080ecc38c5a7bcf4fab9570b7d739 Mon Sep 17 00:00:00 2001
+From: sunpuyu <sunpuyu@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 16:55:44 +0800
+Subject: [PATCH 2/2] =?UTF-8?q?fix:=20=E6=A0=87=E9=A2=98=E7=94=9F=E6=88=90?=
+ =?UTF-8?q?=E8=BF=99=E7=B1=BB=E9=99=84=E5=B8=A6=E8=AF=B7=E6=B1=82=E5=A4=8D?=
+ =?UTF-8?q?=E7=94=A8=E6=9C=AC=E8=BD=AE=20msg=5F=EF=BC=8C=E5=B9=B6=E6=8C=89?=
+ =?UTF-8?q?=E6=A1=8C=E9=9D=A2=E7=AB=AF=E6=A0=87=E6=88=90=20title=5Fgenerat?=
+ =?UTF-8?q?ion?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+宿主给会话起标题时会单发一条 chat/completions（body 只有一条 user 消息）。
+它落在轮次键上是另一轮，于是又生成一个 msg_，平台按 msg_ 记「对话数」，
+一轮问答被记成两条对话（抓包实证：一轮 = 3 个请求，标题那条 msg_ 不同）。
+
+- auxRequestTypeOf：只有一条 user 消息、且同时含「标题」与「会话/消息」字样才认
+- 认出来的：复用本会话最近一次正式请求的 msg_/q_，并发送
+  X-Teleai-Run-Unit-Type: title_generation（桌面端同形）
+- 还没有正式请求时，同会话的附带请求共用一个由会话 id 派生的固定 msg_
+- 新增 test/ids.test.mjs 锁定这三条行为
+---
+ lib/sign.mjs      | 125 +++++++++++++++++++++++++++++++++++++++++--
+ test/ids.test.mjs | 133 ++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 255 insertions(+), 3 deletions(-)
+ create mode 100644 test/ids.test.mjs
+
+diff --git a/lib/sign.mjs b/lib/sign.mjs
+index fb982d6..0896f69 100644
+--- a/lib/sign.mjs
++++ b/lib/sign.mjs
+@@ -187,6 +187,7 @@ export function buildAuthHeaders(auth, {
+   installId,
+   deviceId,
+   forwardTaskId,
++  runUnitType = 'agent_loop',
+   accept,
+ } = {}) {
+   const ts = tsIn ?? String(Math.floor(Date.now() / 1000))
+@@ -224,7 +225,8 @@ export function buildAuthHeaders(auth, {
+     // 桌面端另有这两项：任务级 uuid（同一条任务不变）与体验改进开关（恒 true）
+     'X-Superagent-Forward-Task-Id': forwardTaskId ?? uuidV7Of(crypto.randomBytes(16).toString('hex')),
+     'X-Superagent-Forward-Experience-Improvement': client.forwardExperience || 'true',
+-    'X-Teleai-Run-Unit-Type': 'agent_loop',
++    // 桌面端正式对话是 agent_loop，给会话起标题那条是 title_generation
++    'X-Teleai-Run-Unit-Type': runUnitType,
+     'X-Teleai-Upstream-Request-Id': uuidV7Of(crypto.randomBytes(16).toString('hex')),
+     'X-Request-Id': requestId ?? uuidV7Of(crypto.randomBytes(16).toString('hex')),
+     // 桌面端总会带上会话上下文；缺失这些头的请求在服务端看来是异常信号
+@@ -337,8 +339,49 @@ function safeHostOf(url) {
+  */
+ const turnIdCache = new Map()
+ const taskIdCache = new Map()
++// 会话 → 最近一次「正经 agent_loop 请求」用的 msg_/q_。标题生成这类附带请求
++// 复用它，不再单独占一条消息（桌面端也是这么算的：一条对话一个 msg_）。
++const sessionLastIdCache = new Map()
+ const ID_CACHE_MAX = 512
+ 
++/**
++ * 判断这是不是宿主「顺手发」的附带请求（目前只有会话标题生成）。
++ *
++ * 为什么必须认出来：宿主给会话起标题时会另发一条 chat/completions，body 里
++ * 只有一条 user 消息，内容是「Generate the session title from this JSON array
++ * of human messages: …」。它落在轮次键上就是另一轮，于是又生成一个 msg_，
++ * 平台按 msg_ 去重就把一轮问答记成两条对话（抓包实证：一轮 = 3 个请求，
++ * 标题那条 msg_ 与正式请求不同）。
++ *
++ * 判定要保守：**只有一条 user 消息**，且同时命中「标题」和「会话/消息」两类
++ * 词才算。用户自己问「帮我给文章起个标题」不会被误判。
++ */
++export function auxRequestTypeOf(userCount, lastUser) {
++  if (userCount !== 1 || !lastUser) return ''
++  if (!/标题|session\s*title|generate\s+a\s+title|title\s+for/i.test(lastUser)) return ''
++  if (!/human\s+messages|the\s+conversation|对话|消息/i.test(lastUser)) return ''
++  return 'title_generation'
++}
++
++// 诊断开关：`~/.config/magpie/teleagent-ids.jsonl` 存在时，每个请求追加一行
++// 标识事实（会话头、轮次键指纹、最终发出的 ses_/msg_/q_）。用法：
++//   New-Item %USERPROFILE%\.config\magpie\teleagent-ids.jsonl   # 打开
++//   Remove-Item 同上                                            # 关掉
++// 平台侧「对话数加很多」这类问题只能靠这份日志看「一轮里到底发了几个请求、
++// 标识有没有变」，所以留着比临时改代码划算。
++const IDS_DEBUG_FILE = path.join(os.homedir(), '.config', 'magpie', 'teleagent-ids.jsonl')
++
++function debugIds(record) {
++  try {
++    if (!fs.existsSync(IDS_DEBUG_FILE)) return
++    fs.appendFileSync(IDS_DEBUG_FILE, `${JSON.stringify({ t: new Date().toISOString(), ...record })}\n`)
++  } catch { /* 诊断用，失败不影响请求 */ }
++}
++
++function shortHash(text) {
++  return text ? crypto.createHash('sha1').update(text).digest('hex').slice(0, 8) : ''
++}
++
+ function cacheGet(map, key) {
+   const hit = map.get(key)
+   if (hit === undefined) return undefined
+@@ -365,10 +408,16 @@ function conversationIdsOf(body, hostSession) {
+   }
+   let firstUser = ''
+   let lastUser = ''
++  let msgCount = 0
++  let userCount = 0
++  let lastRole = ''
+   try {
+     const json = JSON.parse(body ?? '')
+     for (const message of Array.isArray(json?.messages) ? json.messages : []) {
++      msgCount += 1
++      lastRole = typeof message?.role === 'string' ? message.role : ''
+       if (message?.role !== 'user') continue
++      userCount += 1
+       const text = textOf(message.content)
+       if (!firstUser) firstUser = text
+       lastUser = text
+@@ -389,6 +438,43 @@ function conversationIdsOf(body, hostSession) {
+   }
+ 
+   if (!lastUser) return { sessionId, forwardTaskId }
++
++  // 附带请求（标题生成）不新开消息：复用本会话最近一次正式请求的 msg_/q_，
++  // 这样整轮问答在平台上仍然只算一条对话。还没有正式请求时，用会话 id 派生一个
++  // 固定值——同一会话的附带请求共用，最多给该会话多加一条，而不是每次加。
++  const auxType = auxRequestTypeOf(userCount, lastUser)
++  if (auxType && sessionId) {
++    let reused = sessionLastIdCache.get(sessionId)
++    if (!reused) {
++      // uuidV7 的时间戳取自当前毫秒，同一 seed 两次调用不会相同：这里必须记住，
++      // 否则同一会话的两次标题请求又会各拿一个 msg_。
++      reused = {
++        messageId: `msg_${uuidV7Of(`aux\u0000${sessionId}`)}`,
++        queryId: `q_${uuidV7Of(`auxq\u0000${sessionId}`)}`,
++      }
++      cacheSet(sessionLastIdCache, sessionId, reused)
++    }
++    return {
++      sessionId,
++      messageId: reused.messageId,
++      queryId: reused.queryId,
++      forwardTaskId,
++      runUnitType: auxType,
++      debugTurn: {
++        sessionKeyKind: hostSession ? 'header' : 'firstUser',
++        turnKeyHash: shortHash(`${sessionKey}\u0000aux`),
++        lastUserLen: lastUser.length,
++        lastUserHash: shortHash(lastUser),
++        lastUserHead: lastUser.slice(0, 72).replace(/\s+/g, ' '),
++        msgCount,
++        userCount,
++        lastRole,
++        aux: auxType,
++        turnsCached: turnIdCache.size,
++      },
++    }
++  }
++
+   const turnKey = `${sessionKey}\u0000${lastUser}`
+   let turn = cacheGet(turnIdCache, turnKey)
+   if (!turn) {
+@@ -399,7 +485,26 @@ function conversationIdsOf(body, hostSession) {
+     }
+     cacheSet(turnIdCache, turnKey, turn)
+   }
+-  return { sessionId, messageId: turn.messageId, queryId: turn.queryId, forwardTaskId }
++  if (sessionId) cacheSet(sessionLastIdCache, sessionId, turn)
++  return {
++    sessionId,
++    messageId: turn.messageId,
++    queryId: turn.queryId,
++    forwardTaskId,
++    // 仅供 teleagent-ids.jsonl 诊断，buildAuthHeaders 不读这些键
++    debugTurn: {
++      sessionKeyKind: hostSession ? 'header' : 'firstUser',
++      turnKeyHash: shortHash(turnKey),
++      lastUserLen: lastUser.length,
++      lastUserHash: shortHash(lastUser),
++      lastUserHead: lastUser.slice(0, 72).replace(/\s+/g, ' '),
++      msgCount,
++      userCount,
++      lastRole,
++      aux: '',
++      turnsCached: turnIdCache.size,
++    },
++  }
+ }
+ 
+ // 进程内只加载一次 node:http2；magpie 跑在 Bun 里，缺实现时这里会 reject，
+@@ -447,6 +552,7 @@ export function createSignedFetch({ auth, apiKey, guard, log, baseFetch, onStatu
+     const hostSession = hostHeaders.get(MAGPIE_SESSION_HEADER)
+       || hostHeaders.get('x-teleagent-session')
+       || ''
++    const ids = stableIds ? conversationIdsOf(body, hostSession) : {}
+     const headers = buildAuthHeaders(auth, {
+       body,
+       method,
+@@ -454,7 +560,20 @@ export function createSignedFetch({ auth, apiKey, guard, log, baseFetch, onStatu
+       apiKey: key,
+       // 桌面端流式 chat 用 `accept: text/event-stream`，一次性请求（标题生成等）用 json
+       accept: /"stream"\s*:\s*true/.test(body) ? 'text/event-stream' : 'application/json',
+-      ...(stableIds ? conversationIdsOf(body, hostSession) : {}),
++      ...ids,
++    })
++
++    // 诊断：一轮问答里发了几个请求、会话/轮次标识有没有变（见 debugIds 注释）
++    debugIds({
++      hostSession: hostSession ? `${hostSession.slice(0, 12)}…` : '',
++      hostSessionHeader: hostHeaders.has(MAGPIE_SESSION_HEADER) ? 'x-magpie-session' : (hostHeaders.has('x-teleagent-session') ? 'x-teleagent-session' : ''),
++      sessionId: ids.sessionId ?? '',
++      messageId: ids.messageId ?? '',
++      queryId: ids.queryId ?? '',
++      bodyLen: body.length,
++      stream: /"stream"\s*:\s*true/.test(body),
++      runUnitType: ids.runUnitType ?? 'agent_loop',
++      turn: ids.debugTurn ?? null,
+     })
+ 
+     // loader 返回的 headers 与网关请求头合并（后者优先），magpie 已经把
+diff --git a/test/ids.test.mjs b/test/ids.test.mjs
+new file mode 100644
+index 0000000..9745bd7
+--- /dev/null
++++ b/test/ids.test.mjs
+@@ -0,0 +1,133 @@
++/**
++ * 会话 / 轮次 / 附带请求 的标识归属。
++ *
++ * 平台按 `x-session-id` 记「任务数」、按 `x-message-id` 记「对话数」，所以这里锁三件事：
++ *   1. 同一个宿主会话里，一轮问答的所有模型调用共用一个 `msg_`（工具来回不算新对话）；
++ *   2. 换一轮（用户又提了个新问题）必须是新的 `msg_`；
++ *   3. 宿主「顺手发」的标题生成请求不新开消息，而且走 `title_generation` 这种运行单元类型
++ *      —— 否则一轮问答在平台上会被记成两条对话。
++ *
++ * 全部用注入的 baseFetch，不发网络请求。
++ */
++import { describe, it, expect } from 'bun:test'
++
++import { createSignedFetch, auxRequestTypeOf } from '../lib/sign.mjs'
++import { TELEAI_BASE_URL } from '../lib/models.mjs'
++
++const AUTH = { token: 'h.p.s', installId: 'i', deviceId: 'd', appVersion: '2.7.1' }
++const SESSION_HEADER = 'x-magpie-session'
++
++const TITLE_PROMPT = 'Generate the session title from this JSON array of human messages: '
++  + '[{"role":"user","content":"帮我看看这个仓库"}]. 只输出标题本身。'
++
++function bodyOf(messages, extra = {}) {
++  return JSON.stringify({ model: 'chat-pro', stream: true, messages, ...extra })
++}
++
++/** 收集每个请求最终发出的头，返回可断言的小工具 */
++function recorder() {
++  const sent = []
++  const signed = createSignedFetch({
++    auth: AUTH,
++    apiKey: 'sk-gw',
++    baseFetch: async (url, init) => {
++      sent.push({
++        session: init.headers.get('x-session-id'),
++        message: init.headers.get('x-message-id'),
++        query: init.headers.get('x-teleai-query-id'),
++        unit: init.headers.get('x-teleai-run-unit-type'),
++      })
++      return new Response('ok', { status: 200 })
++    },
++  })
++  const call = (body, session = 'session-a') => signed(`${TELEAI_BASE_URL}/chat/completions`, {
++    method: 'POST',
++    headers: { [SESSION_HEADER]: session },
++    body,
++  })
++  return { sent, call }
++}
++
++describe('auxRequestTypeOf', () => {
++  it('只认「会话标题生成」那种一次性请求', () => {
++    expect(auxRequestTypeOf(1, TITLE_PROMPT)).toBe('title_generation')
++    // 用户自己问「帮我起个标题」不算：没有会话/消息字样
++    expect(auxRequestTypeOf(1, '帮我给这篇文章起个标题，风格轻松点')).toBe('')
++    // 多轮对话里的正常提问不算
++    expect(auxRequestTypeOf(3, TITLE_PROMPT)).toBe('')
++    expect(auxRequestTypeOf(1, '')).toBe('')
++  })
++})
++
++describe('一轮问答的标识归属', () => {
++  it('工具来回的两个请求共用一个 msg_，会话 id 不变', async () => {
++    const { sent, call } = recorder()
++    const first = [
++      { role: 'system', content: 's' },
++      { role: 'user', content: '读一下 README' },
++    ]
++    await call(bodyOf(first))
++    // 工具执行完：多出 assistant(tool_calls) + tool，最后一条 user 没变
++    await call(bodyOf([
++      ...first,
++      { role: 'assistant', content: '', tool_calls: [{ id: 't1', type: 'function', function: { name: 'read', arguments: '{}' } }] },
++      { role: 'tool', tool_call_id: 't1', content: 'hello' },
++    ]))
++    expect(sent).toHaveLength(2)
++    expect(sent[1].message).toBe(sent[0].message)
++    expect(sent[1].query).toBe(sent[0].query)
++    expect(sent[1].session).toBe(sent[0].session)
++    expect(sent[0].unit).toBe('agent_loop')
++  })
++
++  it('用户提了新问题：新 msg_，会话 id 不变', async () => {
++    const { sent, call } = recorder()
++    await call(bodyOf([{ role: 'user', content: '第一个问题' }]))
++    await call(bodyOf([
++      { role: 'user', content: '第一个问题' },
++      { role: 'assistant', content: '答' },
++      { role: 'user', content: '第二个问题' },
++    ]))
++    expect(sent[1].session).toBe(sent[0].session)
++    expect(sent[1].message).not.toBe(sent[0].message)
++  })
++
++  it('标题生成请求复用上一轮的 msg_，并标成 title_generation', async () => {
++    const { sent, call } = recorder()
++    await call(bodyOf([{ role: 'user', content: '帮我看看这个仓库' }]))
++    await call(bodyOf([
++      { role: 'system', content: 'you are a titler' },
++      { role: 'user', content: TITLE_PROMPT },
++    ]))
++    expect(sent[1].message).toBe(sent[0].message)
++    expect(sent[1].unit).toBe('title_generation')
++    expect(sent[1].session).toBe(sent[0].session)
++  })
++
++  it('一轮里标题先生成（还没有正式请求）时，同一会话的标题请求共用一个固定 msg_', async () => {
++    const { sent, call } = recorder()
++    const titleBody = bodyOf([{ role: 'user', content: TITLE_PROMPT }])
++    await call(titleBody, 'session-b')
++    await call(titleBody, 'session-b')
++    await call(bodyOf([{ role: 'user', content: '正文问题' }]), 'session-b')
++    expect(sent[1].message).toBe(sent[0].message)      // 标题请求之间固定
++    expect(sent[2].message).not.toBe(sent[0].message)  // 正式请求仍是自己的
++    expect(sent[2].unit).toBe('agent_loop')
++  })
++
++  it('没有 x-magpie-session 时退回 x-teleagent-session', async () => {
++    const sent = []
++    const signed = createSignedFetch({
++      auth: AUTH,
++      apiKey: 'k',
++      baseFetch: async (url, init) => {
++        sent.push(init.headers.get('x-session-id'))
++        return new Response('ok')
++      },
++    })
++    const body = bodyOf([{ role: 'user', content: '同一个问题' }])
++    await signed(`${TELEAI_BASE_URL}/chat/completions`, { method: 'POST', headers: { 'x-teleagent-session': 'legacy-1' }, body })
++    await signed(`${TELEAI_BASE_URL}/chat/completions`, { method: 'POST', headers: { 'x-teleagent-session': 'legacy-1' }, body })
++    expect(sent[0]).toBe(sent[1])
 +  })
 +})
 -- 
